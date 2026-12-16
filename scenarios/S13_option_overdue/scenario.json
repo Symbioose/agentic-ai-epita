@@ -1,0 +1,7 @@
+{
+  "id": "S13_option_overdue",
+  "titre": "Lister seulement les tâches en retard",
+  "statut_attendu": "corrige",
+  "mutations": [],
+  "notes": "Évolution claire qui touche deux fonctions de cli.py."
+}

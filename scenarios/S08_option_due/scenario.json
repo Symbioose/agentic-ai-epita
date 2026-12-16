@@ -1,0 +1,13 @@
+{
+  "id": "S08_option_due",
+  "titre": "L'option --due est ignorée",
+  "statut_attendu": "corrige",
+  "mutations": [
+    {
+      "fichier": "taskflow/cli.py",
+      "avant": "add_task(tasks, args.title, due_date=args.due)",
+      "apres": "add_task(tasks, args.title)"
+    }
+  ],
+  "notes": "Bug injecté."
+}

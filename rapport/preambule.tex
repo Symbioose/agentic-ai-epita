@@ -1,0 +1,21 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern,microtype,geometry,graphicx,booktabs,xcolor,caption,enumitem,listings,titlesec,tikz,float}
+\usepackage[colorlinks,linkcolor=bleu,urlcolor=bleu,citecolor=bleu]{hyperref}
+\usetikzlibrary{arrows.meta,positioning}
+\geometry{margin=2.3cm}
+\definecolor{bleu}{HTML}{1F63B3}
+\definecolor{exec}{HTML}{257DE0}
+\definecolor{plan}{HTML}{F47230}
+\definecolor{crit}{HTML}{00B894}
+\definecolor{gris}{HTML}{666666}
+\titleformat{\section}{\Large\bfseries\color{bleu}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.6em}{}
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\lstset{basicstyle=\ttfamily\footnotesize,frame=single,rulecolor=\color{gris!40},breaklines=true,columns=fullflexible,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {â}{{\^a}}1 {ç}{{\c c}}1 {É}{{\'E}}1 {ù}{{\`u}}1 {î}{{\^i}}1}
+\graphicspath{{../resultats/figures/}}
+\newcommand{\code}[1]{\texttt{\small #1}}

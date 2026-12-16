@@ -1,0 +1,7 @@
+variante,role,appels,tokens,latence_ms
+complet,executant,47,64873,5685.13
+complet,planificateur,15,31250,7325.8
+complet,relecteur,36,60414,3908.86
+planifie,executant,48,67668,5693.56
+planifie,planificateur,15,31250,8703.8
+simple,executant,66,90592,5156.39

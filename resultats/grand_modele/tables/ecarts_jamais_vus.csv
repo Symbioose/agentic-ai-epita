@@ -1,0 +1,4 @@
+de,vers,gain_succes_pts,ic_bas,ic_haut,gagnes,perdus,ratio_tokens_median,ecart_faux_corriges_pts,faux_ic_bas,faux_ic_haut
+simple,planifie,0.0,-27.27,27.27,1,1,1.06,0.0,-27.27,27.27
+planifie,complet,0.0,0.0,0.0,0,0,1.72,0.0,0.0,0.0
+simple,complet,0.0,-27.27,27.27,1,1,1.83,0.0,-27.27,27.27

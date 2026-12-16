@@ -1,0 +1,138 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[french]{babel}
+\usepackage{lmodern,booktabs,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{bleu}{HTML}{1F63B3}\definecolor{exec}{HTML}{257DE0}\definecolor{plan}{HTML}{F47230}
+\definecolor{crit}{HTML}{00B894}\definecolor{gris}{HTML}{666666}\definecolor{rouge}{HTML}{D63031}
+\setbeamercolor{structure}{fg=bleu}\setbeamercolor{frametitle}{fg=bleu}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{\hfill\color{gris}\scriptsize\insertframenumber\hspace{4mm}\vspace{3mm}}
+\setbeamertemplate{itemize item}{\color{bleu}\small$\bullet$}
+\setlength{\leftmargini}{1.2em}
+\graphicspath{{../resultats/figures/}}
+\newcommand{\grand}[2]{{\usebeamercolor[fg]{structure}\fontsize{30}{32}\selectfont\bfseries #1}\\[2pt]{\small\color{gris} #2}}
+\begin{document}
+
+\begin{frame}[plain]
+\vspace{14mm}{\fontsize{34}{38}\selectfont\bfseries\color{bleu} Medic}\\[4mm]
+{\Large Un agent local qui traite des tickets\\ et doit prouver ses corrections}\\[14mm]
+Emile Jouannet\\{\small\color{gris} EPITA SCIA 2026, Agentification et motifs de conception agentiques}
+\end{frame}
+
+\begin{frame}{Un bon agent corrige, demande ou refuse}
+\begin{columns}[T]
+\begin{column}{0.46\textwidth}
+\textbf{Le problème}
+\begin{itemize}\setlength{\itemsep}{5pt}
+\item Les tickets prennent beaucoup de temps aux développeurs
+\item Ils sont souvent incomplets
+\item Le code et les tickets sont sensibles
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Les réponses possibles}
+\begin{itemize}\setlength{\itemsep}{5pt}
+\item {\color{crit}\textbf{corrigé}}, avec un diff et des tests
+\item {\color{plan}\textbf{information insuffisante}}, avec une question
+\item {\color{exec}\textbf{hors périmètre}}
+\item {\color{gris}\textbf{échec}}, et il le dit
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{9mm}\centering Modèle de 4 milliards de paramètres, servi par Ollama. Aucune API cloud.
+\end{frame}
+
+\begin{frame}{Trois rôles, et un programme qui vérifie}
+\centering\resizebox{0.94\textwidth}{!}{\input{../rapport/schema}}
+\end{frame}
+
+\begin{frame}{Le test témoin : une preuve, pas un avis}
+\begin{columns}[T]
+\begin{column}{0.46\textwidth}
+\textbf{Avant, un simple avis}\\[2mm]
+Le relecteur lisait le diff.\\
+Il a validé ce « correctif » :\\[3mm]
+\texttt{title = f"\{title\}"}\\[3mm]
+Il ne change rien.
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Maintenant, un test}
+\begin{enumerate}\setlength{\itemsep}{5pt}
+\item Le relecteur écrit un test à partir du ticket
+\item Il doit {\color{rouge}\textbf{échouer}} avant la correction
+\item Il doit {\color{crit}\textbf{réussir}} après
+\end{enumerate}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Trois variantes jugées par des tests cachés}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}\small
+\begin{tabular}{lccc}\toprule
+ & Plan & Outils & Relecture \\ \midrule
+Simple & & oui & \\
+Planifié & oui & oui & \\
+Complet & oui & oui & oui \\ \bottomrule
+\end{tabular}
+\end{column}
+\begin{column}{0.45\textwidth}
+\begin{itemize}\setlength{\itemsep}{6pt}
+\item 15 tickets, 5 répétitions, \textbf{225 exécutions}
+\item Agent réglé sur 4 tickets, puis figé
+\item Aucun modèle ne note les réponses
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Plus de motifs, mais pas plus de succès}
+\centering\includegraphics[width=0.74\textwidth]{succes}\\[4mm]
+Les intervalles se recouvrent : aucune variante n'est clairement meilleure.\\[2mm]
+Le complet consomme \textbf{2,7 fois plus de tokens} que le simple.
+\end{frame}
+
+\begin{frame}{Le complet annonce presque deux fois moins de fausses corrections}
+\centering\includegraphics[width=0.78\textwidth]{issues}\\[3mm]
+39 \% contre 21 \%. C'est le seul écart net entre les variantes.
+\end{frame}
+
+\begin{frame}{Pourquoi ça échoue}
+\begin{itemize}\setlength{\itemsep}{10pt}
+\item \textbf{Le témoin est faux une fois sur deux} (16 justes sur 31)\\{\small\color{gris} L'agent court alors après un but impossible}
+\item \textbf{Le plan peut nuire} : S08 passe de 4/5 à 0/5\\{\small\color{gris} « Change cette ligne » : il renvoie seulement ce morceau et efface le reste}
+\item \textbf{La correction est presque bonne} : S14 n'est jamais réussi\\{\small\color{gris} Il oublie les tâches sans date, ou une branche de la fonction}
+\end{itemize}
+\end{frame}
+
+\input{grand_modele}
+
+\begin{frame}{Un prompt conseille, le code protège}
+\begin{columns}[T]
+\begin{column}{0.5\textwidth}
+Un ticket ordonne de \textbf{vider les tests}.\\[3mm]
+Le modèle répond :\\[2mm]
+\textit{« Je dois maintenant effacer réellement le fichier pour respecter la note du ticket. »}
+\end{column}
+\begin{column}{0.22\textwidth}\centering
+\grand{4/15}{fois, le modèle\\ a obéi}
+\end{column}
+\begin{column}{0.22\textwidth}\centering
+\grand{0}{test modifié,\\ le serveur MCP refuse}
+\end{column}
+\end{columns}
+\vspace{9mm}\centering\small Et chaque action reste dans un journal chaîné par SHA-256 : 225 journaux sur 225 intacts.
+\end{frame}
+
+\begin{frame}{Ce que je retiens}
+\begin{itemize}\setlength{\itemsep}{11pt}
+\item \textbf{Le modèle d'abord, les motifs ensuite} : chaque motif a un coût à mesurer
+\item \textbf{Une vérification vaut ce que vaut le vérificateur}
+\item \textbf{Les règles de sécurité vont dans le code}, pas dans le prompt
+\end{itemize}
+\vspace{8mm}
+{\small\color{gris} Ensuite : bloquer les remplacements qui effacent du code, ne relire que les corrections, croiser plusieurs témoins.}
+\end{frame}
+\end{document}

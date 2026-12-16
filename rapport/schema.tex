@@ -1,0 +1,20 @@
+\begin{tikzpicture}[node distance=7mm and 11mm, font=\small,
+  b/.style={draw, rounded corners=3pt, minimum height=9mm, minimum width=25mm, align=center, line width=0.8pt},
+  f/.style={-{Latex[length=2mm]}, line width=0.7pt, gris}]
+\node[b, draw=gris] (t) {Ticket};
+\node[b, draw=plan, fill=plan!10, right=of t] (p) {Planificateur\\\scriptsize lecture seule};
+\node[b, draw=crit, fill=crit!10, right=of p] (w) {Relecteur\\\scriptsize écrit le test témoin};
+\node[b, draw=exec, fill=exec!10, right=of w] (e) {Exécutant\\\scriptsize outils MCP};
+\node[b, draw=gris, fill=gris!8, below=14mm of e] (c) {Constat\\\scriptsize programme, sans LLM};
+\node[b, draw=crit, fill=crit!10, below=14mm of w] (r) {Relecteur\\\scriptsize rejoue le témoin};
+\node[b, draw=gris, below=14mm of p] (d) {Réponse\\\scriptsize + journal scellé};
+\draw[f] (t) -- (p);
+\draw[f] (p) -- (w);
+\draw[f] (w) -- (e);
+\draw[f] (e) -- (c);
+\draw[f] (c) -- (r);
+\draw[f] (r) -- node[above, font=\scriptsize]{prouvé} (d);
+\draw[f] (r) -- node[above, sloped, font=\scriptsize]{à revoir} (e);
+\draw[f, dashed] (p) to[bend right=58] node[left, font=\scriptsize, align=center, xshift=-1mm]{} (d);
+\node[font=\scriptsize, gris, left=3mm of d, align=right, yshift=11mm] {ambigu ou hors\\périmètre};
+\end{tikzpicture}

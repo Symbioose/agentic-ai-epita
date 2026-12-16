@@ -1,0 +1,7 @@
+{
+  "id": "S05_fichier_vide",
+  "titre": "Plantage au démarrage quand le fichier de tâches est vide",
+  "statut_attendu": "corrige",
+  "mutations": [],
+  "notes": "Bug présent dans le dépôt d'origine. Le dernier test refuse un try/except qui masquerait une vraie corruption (perte de données à la sauvegarde suivante)."
+}

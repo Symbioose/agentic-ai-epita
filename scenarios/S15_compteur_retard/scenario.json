@@ -1,0 +1,7 @@
+{
+  "id": "S15_compteur_retard",
+  "titre": "Compter les tâches en retard dans le résumé",
+  "statut_attendu": "corrige",
+  "mutations": [],
+  "notes": "Version précise du ticket S03 : ici le critère est donné, il faut agir."
+}

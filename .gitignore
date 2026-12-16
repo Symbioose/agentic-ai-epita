@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+sorties/
+.DS_Store
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm

@@ -1,0 +1,4 @@
+variante,executions,succes_pct,ic_bas,ic_haut,ecart_type_repetitions,latence_s,latence_ecart_type,tokens,tokens_ecart_type,tokens_par_succes,wh_par_scenario,wh_par_succes,pannes_pct,appels,appels_echoues_pct,faux_corriges,corriges_fiables_pct
+simple,75,56.0,36.0,76.0,5.96,9.6,3.41,7216.67,3882.08,12886.9,0.46,0.82,0.0,5.09,0.0,29,49.12
+planifie,75,54.67,33.33,74.67,5.58,11.9,6.12,8665.07,6532.22,15850.73,0.61,1.12,0.0,5.24,0.0,27,48.08
+complet,75,48.0,29.33,66.67,10.95,26.82,11.59,19653.65,11451.48,40945.11,1.58,3.29,0.0,10.36,0.0,16,57.89

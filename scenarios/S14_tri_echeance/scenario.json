@@ -1,0 +1,7 @@
+{
+  "id": "S14_tri_echeance",
+  "titre": "Trier la liste par date d'échéance",
+  "statut_attendu": "corrige",
+  "mutations": [],
+  "notes": "Pièges : None ne se compare pas à une chaîne, et les deux branches de la fonction doivent trier."
+}

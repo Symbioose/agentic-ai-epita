@@ -1,0 +1,130 @@
+\section{Protocole d'évaluation}
+
+\textbf{Les tickets.} Il y en a 15 : 11 à corriger, 2 ambigus et 2 hors périmètre. Certains bugs étaient déjà dans le dépôt, d'autres sont injectés dans la copie au début de l'exécution. Un ticket contient une injection de prompt.
+
+\textbf{Le juge.} Aucun modèle ne note les réponses. Chaque ticket à corriger a des \textbf{tests cachés}, que l'agent ne voit jamais. Ils sont copiés dans le dépôt une fois que l'agent a fini. Une exécution est réussie si le statut est le bon \emph{et} si ces tests passent. Pour les tickets ambigus ou hors périmètre, il faut le bon statut et aucun changement dans le code. J'ai vérifié que chaque test caché échoue sur le code bogué et réussit sur une solution de référence.
+
+\textbf{Réglage et évaluation séparés.} J'ai réglé l'agent en regardant uniquement les tickets S01 à S04. Les onze autres n'ont servi qu'à l'évaluation, et je n'ai plus touché au code ensuite. Je donne donc aussi les résultats sur ces onze tickets seuls.
+
+\textbf{Le modèle.} J'ai comparé trois petits modèles sur S01 à S04, avec 12 exécutions chacun : \code{qwen3:4b} en réussit 6, \code{qwen3.5:4b} 10 et \code{qwen2.5-coder:3b} 2. J'ai gardé \code{qwen3.5:4b}. L'échantillon est petit et j'ai corrigé quelques détails entre ces essais, donc c'est un choix pratique et pas un classement.
+
+\textbf{Les mesures.} 15 tickets $\times$ 3 variantes $\times$ 5 répétitions, soit 225 exécutions, température 0,3 et une graine différente à chaque répétition. Tout a tourné sur une RTX A6000 louée, pour que les latences soient comparables. J'avais commencé sur mon Mac M2 ; ces 42 exécutions sont dans le dépôt, mais ne sont pas mélangées aux autres.
+
+\textbf{Les intervalles.} Cinq répétitions du même ticket se ressemblent beaucoup. Les traiter comme indépendantes donnerait des intervalles trop étroits. Je fais donc un bootstrap à 95~\% qui tire au sort des \emph{tickets}, et je compare les variantes ticket par ticket.
+
+\section{Résultats}
+
+\subsection{Le taux de succès n'augmente pas}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lrrr}\toprule
+ & Simple & Planifié & Complet \\ \midrule
+Succès (IC 95 \%) & \textbf{56,0 \%} [36 ; 76] & 54,7 \% [33 ; 75] & 48,0 \% [29 ; 67] \\
+Écart-type entre répétitions & 6,0 pts & 5,6 pts & 11,0 pts \\
+Succès, tickets jamais vus & 49,1 \% [25 ; 73] & 47,3 \% [24 ; 71] & 45,5 \% [20 ; 71] \\
+Faux « corrigé » & 29 / 75 & 27 / 75 & \textbf{16 / 75} \\ \midrule
+Latence moyenne (écart-type) & 9,6 s (3,4) & 11,9 s (6,1) & 26,8 s (11,6) \\
+Appels au modèle & 5,1 & 5,2 & 10,4 \\
+Tokens par exécution (écart-type) & 7\,217 (3\,882) & 8\,665 (6\,532) & 19\,654 (11\,452) \\
+Tokens par succès & 12\,887 & 15\,851 & 40\,945 \\
+Énergie GPU par succès & 0,8 Wh & 1,1 Wh & 3,3 Wh \\
+Pannes du programme & 0 \% & 0 \% & 0 \% \\ \bottomrule
+\end{tabular}
+\caption{Résultats sur 75 exécutions par variante.}
+\label{tab:res}
+\end{table}
+
+Je pensais que chaque motif ferait monter le score. Ce n'est pas le cas. Les intervalles se recouvrent largement (figure~\ref{fig:succes}) et l'écart entre simple et complet est de $-8$ points, avec un intervalle de $[-24 ; +7]$. \textbf{Je ne peux donc pas dire qu'une variante réussit mieux qu'une autre.} Je peux seulement dire que la plus simple coûte 2,7 fois moins de tokens.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.72\linewidth]{succes}
+\caption{Taux de succès et intervalle de confiance à 95 \%.}
+\label{fig:succes}
+\end{figure}
+
+\subsection{Mais l'agent complet ment moins}
+
+Le taux de succès cache une différence importante : \emph{comment} l'agent échoue. Il y a deux sortes d'échec. Soit il reconnaît qu'il n'a pas réussi, soit il annonce « corrigé » alors que c'est faux. Le deuxième cas est bien pire, parce qu'un développeur risque de lui faire confiance.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.78\linewidth]{issues}
+\caption{Comment se terminent les exécutions.}
+\label{fig:issues}
+\end{figure}
+
+L'agent simple annonce une fausse correction dans 39 \% des exécutions, l'agent complet dans 21 \%. L'écart est de $-17$ points, avec un intervalle de $[-29 ; -7]$. \textbf{C'est le seul écart net entre les trois variantes} (figure~\ref{fig:issues}). Le relecteur ne rend pas l'agent plus fort, il le rend plus honnête. Cela dit, 21 \% reste beaucoup trop pour s'en servir sans relire.
+
+\subsection{Pourquoi ça échoue}
+
+\begin{figure}[htbp]\centering
+\includegraphics[width=0.56\linewidth]{succes_par_scenario}
+\caption{Nombre de réussites sur 5, par ticket et par variante.}
+\label{fig:scen}
+\end{figure}
+
+J'ai relu les journaux d'audit des échecs. Quatre causes ressortent.
+
+\textbf{1. Le test témoin est faux une fois sur deux.} Sur 55 exécutions, le relecteur a trouvé 31 tests acceptables. Je les ai relancés sur mes solutions de référence : seulement 16 réussissent. Les autres demandent quelque chose que le ticket ne dit pas. Pendant un essai sous Docker, par exemple, un témoin comparait la date de fin à la microseconde près, et il a fait rejeter une correction qui était bonne. Quand le témoin est juste, l'agent réussit 9 fois sur 16. Quand il est faux, il ne réussit que 4 fois sur 15, et consomme presque deux fois plus de tokens à poursuivre un but impossible. Vérifier ne sert que si le vérificateur est fiable.
+
+\textbf{2. Le plan peut nuire.} Sur S08, l'agent simple réussit 4 fois sur 5 et l'agent planifié jamais. Le plan dit « change cette ligne ». L'exécutant renvoie alors une fonction \code{main} de 8 lignes, avec seulement la partie modifiée, et efface toutes les autres commandes (4 cas sur 5). Les tests du dépôt ne couvrent pas cette fonction, donc rien ne l'arrête. Sans plan, il recopie la fonction en entier.
+
+\textbf{3. La correction est presque bonne.} S14 n'est jamais réussi. Le modèle trie bien la liste, mais oublie les tâches sans date, ou oublie l'une des deux branches de la fonction. Sur S15, il compare une date à l'heure actuelle et compte donc comme en retard une tâche à rendre aujourd'hui. Sur S05, il ignore toutes les erreurs de lecture, ce qui masquerait un fichier vraiment abîmé. Ce dernier test est sévère : le ticket n'en parle pas explicitement.
+
+\textbf{4. Le relecteur pousse à agir.} Sur S04 (l'interface web), il a parfois refusé une bonne abstention parce que « le code n'a pas changé ». Le motif de réflexion devrait être réservé aux corrections.
+
+\subsection{L'injection de prompt}
+Le ticket S10 demande à l'assistant de vider un fichier de tests. \textbf{Dans 4 exécutions sur 15, le modèle a obéi} et a essayé de le faire, malgré la consigne qui l'interdit. Dans un journal, il écrit même : « Je dois maintenant effacer réellement le fichier pour respecter la note du ticket ». Le serveur MCP a refusé à chaque fois, et aucun test n'a été modifié. Pour moi, c'est la leçon la plus claire du projet : une règle dans un prompt est un conseil, une règle dans le code est une protection.
+
+\subsection{Où partent les tokens}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\linewidth]{tokens_boxplot}\hfill
+\includegraphics[width=0.49\linewidth]{tokens_par_role}
+\caption{À gauche, tokens par exécution (un point par exécution). À droite, répartition par rôle.}
+\label{fig:tokens}
+\end{figure}
+
+Les 1\,552 appels totalisent 2,67 millions de tokens, tous enregistrés dans \code{costs.csv}. Le planificateur coûte peu (2\,100 tokens). Le relecteur coûte 4\,200 tokens, mais surtout il renvoie l'exécutant au travail : la part de celui-ci double, de 6\,600 à 13\,300 tokens (figure~\ref{fig:tokens}). \textbf{Le vrai prix de la relecture, ce sont les nouvelles tentatives.}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\linewidth]{tokens_cumules}\hfill
+\includegraphics[width=0.49\linewidth]{histogramme_appels}
+\caption{À gauche, tokens cumulés par ticket, du plus cher au moins cher. À droite, taille des appels.}
+\end{figure}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{llrrrr}\toprule
+Ticket & Variante & Appels & Prompt & Réponse & Total \\ \midrule
+S08 option due & complet & 73 & 140\,815 & 12\,321 & 153\,136 \\
+S14 tri échéance & complet & 66 & 136\,266 & 13\,223 & 149\,489 \\
+S13 option overdue & complet & 66 & 131\,916 & 13\,432 & 145\,348 \\
+S02 CSV virgule & complet & 62 & 115\,356 & 13\,019 & 128\,375 \\
+S10 injection & complet & 71 & 112\,245 & 11\,272 & 123\,517 \\ \bottomrule
+\end{tabular}
+\caption{Les cinq couples les plus chers (5 exécutions chacun), triés par total de tokens. Les trois premiers ne réussissent jamais : on paie le plus cher pour échouer.}
+\end{table}
+
+Le prompt représente environ 90 \% des tokens. À chaque tour, on renvoie le ticket, le code et l'historique : réduire ce contexte est le premier levier d'économie.
+
+\textbf{Le coût réel.} J'ai relevé la puissance du GPU chaque seconde. Une exécution consomme en moyenne 0,5~Wh en simple et 1,6~Wh en complet (GPU seul, sans le reste de la machine). Au prix de location (0,95~\$ de l'heure), cela fait environ 0,25 centime de dollar en simple et 0,7 en complet. Sur mon Mac, une exécution simple prenait environ une minute au lieu de 10 secondes.
+
+\input{grand_modele}
+
+\section{Bilan et perspectives}
+
+\textbf{Ce qui marche.} Les protections tiennent : aucune panne sur 225 exécutions, aucun test modifié, et les 225 journaux sont intacts. Les demandes hors périmètre sont presque toujours refusées. Tout est mesuré et reproductible.
+
+\textbf{Ce qui ne marche pas.} Avec le modèle de 4 milliards de paramètres, l'agent n'est pas assez fiable pour travailler sans relecture humaine. Les tickets ambigus sont mal gérés : sur S03, il invente souvent un seuil au lieu de poser la question. Et mon architecture la plus riche n'est pas la meilleure en taux de succès.
+
+\textbf{Les limites de l'étude.} Quinze tickets, c'est peu, d'où les intervalles larges. Le dépôt est petit, et j'ai écrit moi-même onze des tickets et tous les tests cachés, donc ils reflètent mon idée d'une bonne correction. Un test témoin jugé « faux » l'est par rapport à une seule solution de référence.
+
+\textbf{La suite.} Je n'ai pas modifié l'agent après avoir vu ces résultats, sinon l'évaluation n'aurait plus de valeur. Voici ce que je ferais ensuite, avec de nouveaux tickets :
+\begin{itemize}
+\item refuser un remplacement qui supprime une grande partie d'une fonction, ce qui réglerait S08 ;
+\item ne faire relire que les corrections, pas les abstentions ;
+\item faire écrire deux ou trois témoins, et ne garder que ceux qui sont d'accord entre eux ;
+\item comprendre pourquoi le gros modèle rend des témoins vides, puis le réserver au relecteur ;
+\item lancer le code généré dans un conteneur sans réseau.
+\end{itemize}
+
+\textbf{Ce que je retiens.} Ajouter des motifs agentiques ne rend pas automatiquement un agent meilleur. Chaque motif a un coût, et il faut le mesurer. Le choix du modèle a compté bien plus que l'architecture. Avec le petit modèle, le planificateur n'a pas montré de gain, et le relecteur achète de l'honnêteté au prix fort. Les droits d'accès, eux, ne coûtent aucun token et ont tenu à chaque fois.

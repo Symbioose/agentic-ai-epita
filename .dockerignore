@@ -1,0 +1,8 @@
+.git
+.venv
+sorties
+resultats
+rapport
+slides
+demo
+**/__pycache__

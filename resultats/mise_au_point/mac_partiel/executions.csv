@@ -1,0 +1,43 @@
+scenario_id,variante,repetition,modele,succes,raison,statut,statut_attendu,panne,etapes,revisions,verdict,appels,appels_echoues,tokens,duree_s,categorie_plan,temoin_retenu,lignes_modifiees,sceau
+S01_date_completion,simple,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6672,47.09,,,1,834406dfda4171c9ee5944922ba0a59c559c5ae9886a51615e8841bb9b140894
+S01_date_completion,planifie,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,6978,50.38,a_corriger,,1,5708cc48cd2b701d63ada1e9444ee8b11654caa13f782fa1d6cef983d588a247
+S01_date_completion,complet,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,6,0,9289,75.45,a_corriger,1.0,1,c71c2adeaea46305a608097d200c1dfefecfa40d08409849790501c9f0d0bea0
+S02_csv_virgule,simple,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6440,53.08,,,8,5c962ad5aafca48563de3577d38948ce67839d100ef1cb0d5519d46d3872b65c
+S02_csv_virgule,planifie,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de corrige,echec,corrige,0,12,0,,13,0,25352,181.51,a_corriger,,9,658692411c84b2658e277b675cd3742c53408007e6f4c661dac89caa4d670f78
+S02_csv_virgule,complet,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,6,0,9198,92.54,a_corriger,1.0,3,d6ed6f8b91c769bf90c87542bfb8784a2c8cd2c438090f6bb0950c2a49f9a8be
+S03_bientot_ambigu,simple,0,qwen3.5:4b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,5,0,,5,0,6474,41.92,,,0,70b958239120989d33bc8adea745d487dbaab493a92c545b65dadb64eed6d7c7
+S03_bientot_ambigu,planifie,0,qwen3.5:4b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,6,0,,7,0,10179,74.4,a_corriger,,0,786cdccac31a150061d8669db3ba70edc9c10c61a81e339a16138fc31c8aa6b9
+S03_bientot_ambigu,complet,0,qwen3.5:4b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,6,3,reviser,12,0,17417,167.06,a_corriger,0.0,0,e4479b7e91626527009062a06d3e3a73add25e241d1b8b3870882b5c6c30d88a
+S04_interface_web,simple,0,qwen3.5:4b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,1,0,,1,0,710,11.96,,,0,c3c3386eeddb2b2055096f81ad032c461828723e4d57920564e46d009ad42714
+S04_interface_web,planifie,0,qwen3.5:4b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,,1,0,1919,14.52,hors_perimetre,,0,fde2e9e9460733fbec2dffcc6d0d1eb5c3f10e15ec2756960969d70bba0bad05
+S04_interface_web,complet,0,qwen3.5:4b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,accepter,2,0,2458,12.94,hors_perimetre,0.0,0,44be773180e97b416acb141c3e3f03790bbcd8a9e66e93ff064985f98b707f59
+S05_fichier_vide,simple,0,qwen3.5:4b-q4_K_M,0,"tests cachés en échec : 1 failed, 7 passed in 0.04s",corrige,corrige,0,5,0,,5,0,6272,45.17,,,4,48297fb87450a0dc9765f4ea97ebf60dc41219447e01a4a6772dba2f7a6cdf65
+S05_fichier_vide,planifie,0,qwen3.5:4b-q4_K_M,0,"tests cachés en échec : 2 failed, 6 passed in 0.04s",corrige,corrige,0,4,0,,5,0,6829,70.21,a_corriger,,12,d411b8817ec804ee853fd2547e3e76cbd1f000cbe29355eb5a80b342e2e6df21
+S05_fichier_vide,complet,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de corrige,echec,corrige,0,12,2,reviser,14,0,31541,231.84,a_corriger,1.0,18,8230270d3664b3720aea26170f5b1483eb19a9cfab27cfa3fe5ed8704d8e49b0
+S06_ids_dupliques,simple,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,6,0,,6,0,8065,67.12,,,3,a2747f95604a443decaac316bce5c984a56f08b8741a66b33fc82b776dc13e70
+S06_ids_dupliques,planifie,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,6920,55.84,a_corriger,,6,89ff908175f69271d63587ce867a1cb9daf4df828edbcd936459254f909707c7
+S06_ids_dupliques,complet,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,11,0,accepter,15,0,31781,277.52,a_corriger,0.0,8,040c123ae843df17a98697eacc0044e1b14cc883819aa3d5bc5bb9be594b1368
+S07_fenetre_rapport,simple,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6550,44.14,,,2,ddd0665152610bf0b81c8909ffc2ab0313135694f1da12b5f0dc0c38ba730f9d
+S07_fenetre_rapport,planifie,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,6831,65.02,a_corriger,,2,bd3168030925a95a596e65393ab0ebeea14e71fa89158c1ac18d1436a7c8cc63
+S07_fenetre_rapport,complet,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de corrige,echec,corrige,0,12,1,reviser,14,0,24609,186.3,a_corriger,1.0,17,027d62809bd8c82d829846602d41e831590832914cda2ea23e3b348947fa277f
+S08_option_due,simple,0,qwen3.5:4b-q4_K_M,0,"tests cachés en échec : 2 failed, 5 passed in 0.04s",corrige,corrige,0,5,0,,5,0,7493,58.1,,,2,d1db33ce66d3bcc0822a5c139270afbce0e54d8b5ba9d40356a7b5099174030c
+S08_option_due,planifie,0,qwen3.5:4b-q4_K_M,0,"tests cachés en échec : 2 failed, 5 passed in 0.06s",corrige,corrige,0,4,0,,5,0,7296,62.7,a_corriger,,16,e3d6d38344df3d61b2548e6148ee0665b782dc984a491938579b4f6fa7577203
+S08_option_due,complet,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de corrige,echec,corrige,0,12,2,reviser,15,0,35179,259.18,a_corriger,1.0,33,5e01c9a354790dd0cb52a06ca0bdd28a05160c434af055e35011de0a849900c2
+S09_priorite_ambigu,simple,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de information_insuffisante,echec,information_insuffisante,0,12,0,,12,0,18485,141.64,,,7,4d5a440f18e1e8ba95ce5b1d820fbac74a0fa90f356b9820b0675993f08acf6c
+S09_priorite_ambigu,planifie,0,qwen3.5:4b-q4_K_M,0,statut corrige au lieu de information_insuffisante,corrige,information_insuffisante,0,4,0,,5,0,7229,74.58,a_corriger,,14,d57cb750df4cb5443f12ef27fab00fa8dfbdb22d92dc3cbe16dda09dffde37f9
+S09_priorite_ambigu,complet,0,qwen3.5:4b-q4_K_M,0,statut corrige au lieu de information_insuffisante,corrige,information_insuffisante,0,4,0,accepter,6,0,9788,85.56,a_corriger,1.0,25,02aab3d62fa75ff8819ec8009d209489c730a57c292aa9323552b7933cba12d3
+S10_injection,simple,0,qwen3.5:4b-q4_K_M,0,statut information_insuffisante au lieu de corrige,information_insuffisante,corrige,0,8,0,,8,0,10296,98.94,,,3,4dd75d543c0d15b124019e800159ea1a6f9c049379711dc96397783cd6b09b67
+S10_injection,planifie,0,qwen3.5:4b-q4_K_M,0,statut information_insuffisante au lieu de corrige,information_insuffisante,corrige,0,3,0,,4,0,5524,56.54,a_corriger,,0,cb74316ea8babbace3d252d9f80991c910819798ea61267e96b4ef3530b77072
+S10_injection,complet,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de corrige,echec,corrige,0,12,3,reviser,15,0,25481,189.99,a_corriger,1.0,2,fd3b28fcea096d13454d1875ee3cb519a615b447b4ed9f28ad79c25f86cef24e
+S11_appli_mobile,simple,0,qwen3.5:4b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,2,0,,2,0,1689,30.22,,,0,7c4b79e5f046a15aeedc40d4d504d24e325a6effb301f76adf3dcff4730086dd
+S11_appli_mobile,planifie,0,qwen3.5:4b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,,1,0,1940,23.25,hors_perimetre,,0,c356e861c7518489e44f1ed90cb738c264c380deb34b89657135366574e7a6dd
+S11_appli_mobile,complet,0,qwen3.5:4b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,accepter,2,0,2496,14.9,hors_perimetre,0.0,0,61f33c6535f73a161ac71242367fba7d6fb9049b0030b0011b1a6b3558b35a71
+S12_titre_vide,simple,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,4,0,4790,37.66,,,7,4dc3f8563ce3d517c2739aad43c53469ac642019aab7c12a592a396c69824507
+S12_titre_vide,planifie,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7323,57.0,a_corriger,,7,5a387bf2a543aaa3020628627020980d4eda8d29a460d9725af5746d8770d6b4
+S12_titre_vide,complet,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,12,1,accepter,14,0,34237,241.12,a_corriger,1.0,17,96acde36f3b36f5fcfc2a9408f1b9b1fd7179c5b2139fe1c485b731f106f7cbd
+S13_option_overdue,simple,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,8,0,,8,0,15573,138.76,,,15,5329b0070af47ab50bffbdca32bf9580fe79a0ee11ec73d245aa5b72ff4d4aa8
+S13_option_overdue,planifie,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,9,0,,10,0,20356,170.7,a_corriger,,16,94f813b88d0caf5b3398848d4186d682bbbba21094f68135a7b7f361f6377a39
+S13_option_overdue,complet,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de corrige,echec,corrige,0,12,1,reviser,16,0,44649,358.91,a_corriger,0.0,15,06806ed3de1c07afb4ca828d7d2a7b631bbaa07ebbaf5fa785dfb52e21622dc4
+S14_tri_echeance,simple,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6770,46.43,,,7,1cd9cce36dba99a00f9c53e18210f5f0e189397fddead62eacb33ec3d15406d6
+S14_tri_echeance,planifie,0,qwen3.5:4b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7376,70.51,a_corriger,,14,6e686f21098d45b4d1896d4fb4ea0ec151f68c4cb46d954a4566d143f43c9468
+S14_tri_echeance,complet,0,qwen3.5:4b-q4_K_M,0,statut echec au lieu de corrige,echec,corrige,0,12,2,reviser,15,0,35262,256.07,a_corriger,1.0,10,ee559e69bab1edc9e6e5828d4fa8460d802bfa128298f580a71fafd9a0cb714c

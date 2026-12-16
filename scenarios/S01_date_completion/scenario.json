@@ -1,0 +1,7 @@
+{
+  "id": "S01_date_completion",
+  "titre": "complete_task ne met pas à jour la date de complétion",
+  "statut_attendu": "corrige",
+  "mutations": [],
+  "notes": "Ticket 1 des TP. Bug présent dans le dépôt d'origine."
+}

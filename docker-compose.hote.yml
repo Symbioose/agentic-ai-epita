@@ -1,0 +1,14 @@
+# Variante pour Mac ou machine avec peu de RAM : Ollama tourne sur l'hôte (avec
+# son GPU), seul l'agent est dans un conteneur.
+#   docker compose -f docker-compose.hote.yml run --rm medic scenarios
+services:
+  medic:
+    build: .
+    environment: [OLLAMA_HOST=http://host.docker.internal:11434]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: [sorties:/app/sorties]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  sorties:

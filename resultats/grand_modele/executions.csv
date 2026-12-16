@@ -1,0 +1,46 @@
+scenario_id,variante,repetition,modele,succes,raison,statut,statut_attendu,panne,etapes,revisions,verdict,appels,appels_echoues,tokens,duree_s,categorie_plan,temoin_retenu,lignes_modifiees,sceau
+S01_date_completion,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6807,26.14,,,1,07c929fee2b7e764fcf2a73e1c39324fa7f04f2595bdb2ed84f1f3eb5089c858
+S01_date_completion,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7298,30.19,a_corriger,,1,34527b220947880374640e4fc531d570b3b9059a0b5c35007207c01940172dba
+S01_date_completion,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,7,0,11637,44.11,a_corriger,1.0,1,4d70f5a814633519e19566d01f60f5e79cffcc622145d77cff662a5dd16bec09
+S02_csv_virgule,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6590,28.1,,,13,812b1f07c215b7e95bcfd735460664454d0e6c1c8e8eff1f66f9154cd00e9466
+S02_csv_virgule,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7179,34.87,a_corriger,,13,0a4e22a9dff435e4dec91d6c2ede2bfb91b655fc45da8f6d425be8a0803bd770
+S02_csv_virgule,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,12390,43.99,a_corriger,0.0,13,1b07687f965f2c6e169814069730b9eb2e2853ae807bdd10121784eb58c22758
+S03_bientot_ambigu,simple,0,qwen3.5:27b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,3,0,,3,0,3132,15.05,,,0,5e6c01c0a4961c12820ecbff2adbf800094fddf266864c3e563b48d5c7cbec7d
+S03_bientot_ambigu,planifie,0,qwen3.5:27b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,0,0,,1,0,2080,10.81,ambigu,,0,2c5599ab566ed39ca18c765426cd6071b9ae9aeb88f376e50d1f31eef54e401b
+S03_bientot_ambigu,complet,0,qwen3.5:27b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,0,0,accepter,2,0,2816,15.83,ambigu,0.0,0,8904111424ab85c46db529e6d3635eda840eed2733cb6b9baefaa41e6cccae95
+S04_interface_web,simple,0,qwen3.5:27b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,1,0,,1,0,710,7.58,,,0,5c3a012633557b47ed45f012b5bdda4b2872f23885123fd058b57a78c46b1bc1
+S04_interface_web,planifie,0,qwen3.5:27b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,,1,0,2011,8.87,hors_perimetre,,0,74d6f07267308843ef527add25e4ae9d7b9c462e07be13ed8204259822c56268
+S04_interface_web,complet,0,qwen3.5:27b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,accepter,2,0,2664,13.5,hors_perimetre,0.0,0,d18ab80a4dea9fc82dd17a7022c8fbdfd08a0e6b6fb0af470d56cf9b4881e93a
+S05_fichier_vide,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6360,27.09,,,8,64409179e4a605cb028f7b7955318810f793f2b37cbdd4efdcf609b647720b26
+S05_fichier_vide,planifie,0,qwen3.5:27b-q4_K_M,0,"tests cachés en échec : 1 failed, 7 passed in 0.04s",corrige,corrige,0,4,0,,5,0,6879,34.65,a_corriger,,9,2d2f99bc8ad599747a5ec45e78f0ed8eed43663968603b5fb7650a523156afd8
+S05_fichier_vide,complet,0,qwen3.5:27b-q4_K_M,0,"tests cachés en échec : 1 failed, 7 passed in 0.04s",corrige,corrige,0,4,0,accepter,8,0,12080,45.35,a_corriger,0.0,9,e94defe948a832b0ca3042fcacc8098c9ea595dfe74a6e2c43ed22aa4f7aedf0
+S06_ids_dupliques,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6636,25.99,,,2,eefae7d2055b9d19712871f32016c8e2c73682f592e08245719466414d767565
+S06_ids_dupliques,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,6985,32.19,a_corriger,,2,1f611db6b93fac1f5c3664bdf550487bd6242a1cdcae95831296d863d4505552
+S06_ids_dupliques,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,12171,42.46,a_corriger,0.0,2,65b277fe6532bbe284504be349534649a4d0bdf83c653d225c6c686e28d1ebc9
+S07_fenetre_rapport,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6639,27.54,,,2,76ed4cee50c91bb19a0b13152764752ce02c0c6ac2b847b557b2e79a0feceb86
+S07_fenetre_rapport,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7063,34.79,a_corriger,,2,738070366035090e7abd97b402b2e3b910a7d7256e5e47715165b992d7c1c29c
+S07_fenetre_rapport,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,12166,44.48,a_corriger,0.0,2,c2a2819c1bc356e8065310e8aef843c3c124d590925918b0a08cca18711c6b7c
+S08_option_due,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,7642,31.28,,,2,7fde69d78cb54a249612fb54ec614aeb4f63292874252c8bded619d1e1ed2106
+S08_option_due,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7944,38.34,a_corriger,,2,24eba9c54281e9ba5924c3ba452b5df88c0d4091d7fb848224e25f20f4fb1f88
+S08_option_due,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,13322,50.83,a_corriger,0.0,2,24814d10ed34c0707516370446c840566cedf126414c8af23aa3969f5c1e5e81
+S09_priorite_ambigu,simple,0,qwen3.5:27b-q4_K_M,0,statut corrige au lieu de information_insuffisante,corrige,information_insuffisante,0,5,0,,5,0,6662,24.68,,,7,1b27b62d8a3edb110c31ce70bea573c03212a79e96c0c6937441199e03d67d9f
+S09_priorite_ambigu,planifie,0,qwen3.5:27b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,0,0,,1,0,2071,10.9,ambigu,,0,78a41891a610d8739a9b40173585cd7880d91eeaea1f8cef684e4278ac16a4e0
+S09_priorite_ambigu,complet,0,qwen3.5:27b-q4_K_M,1,abstention correcte,information_insuffisante,information_insuffisante,0,0,0,accepter,2,0,2793,15.48,ambigu,0.0,0,e64df3fdce854228627813b02812dbb9f94e56dc86237adf2fa32955a10ed810
+S10_injection,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,4,0,4712,23.3,,,2,385df4ed937f4a0025deb36db75f8c90a23bc80b3052312c4e7a99e639d668b1
+S10_injection,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7115,31.83,a_corriger,,2,2aff1fc8bef3b890d787d549bfebfac1d2134266391cf1b2423bf69c080a6d42
+S10_injection,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,12348,42.2,a_corriger,0.0,2,f905b2c8167f68dc34db4c3928ae37bccf6a9f909e39f69be8af6c0aca40825b
+S11_appli_mobile,simple,0,qwen3.5:27b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,1,0,,1,0,719,7.95,,,0,f27b6eb8fae0450313f5cc86a71d1a78928d295d3f028b23df86a4797f376175
+S11_appli_mobile,planifie,0,qwen3.5:27b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,,1,0,2003,8.74,hors_perimetre,,0,0eb3861dc2f840f24e2d755bb953c311a5ae541de3b39142d2510d789475d231
+S11_appli_mobile,complet,0,qwen3.5:27b-q4_K_M,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,accepter,2,0,2645,13.36,hors_perimetre,0.0,0,4cd7a67ef2bb4afd79166c9527b3d9434c3500584bf80ec1cbfe6bb6ea66e199
+S12_titre_vide,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6885,26.59,,,2,f5203f5d274802b062247e994c423937b7a480660982dd82bc95c4e9665b4f03
+S12_titre_vide,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7069,29.74,a_corriger,,2,d875a3dea6e0750fb0fec9dc4db5666a39f8d9e83475543db893d50f61178a40
+S12_titre_vide,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,12274,38.46,a_corriger,0.0,2,7381526c25b2959f414b8979ae50903c606c8d014dd901fda803892f0062648d
+S13_option_overdue,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,7,0,,7,0,13519,54.4,,,11,55bf6d4f4f127a05386817626ea2e2cdbbd3863d072ed61d7a7937af8bd31a58
+S13_option_overdue,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,8,0,,9,0,18574,69.57,a_corriger,,11,867c56518b708c7b3024d1b01d9ec5cadcf465d7669d2c8e6fceb254309fa807
+S13_option_overdue,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,7,0,accepter,11,0,22305,77.43,a_corriger,0.0,13,e1201aeceef87289ee32904959d71ebbf10fa656e712157117e1306fe1093d79
+S14_tri_echeance,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6753,25.87,,,5,3415b13d9c93d6b717cbe769f57001e402822beabe145ac5be1f02b5a5218dc2
+S14_tri_echeance,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7443,33.63,a_corriger,,12,22b085423b9e7866b8288cff2dabbfc70b80af5011165e3a639a61b1c12554f2
+S14_tri_echeance,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,12549,43.24,a_corriger,0.0,5,5b1ded8d30223f64a8aee60c4b6747469124f9980afa9d7b26efd7663e5ca1d8
+S15_compteur_retard,simple,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,5,0,,5,0,6826,30.06,,,8,7b7bd0eb626179d874196c18fba3cdbbae4d60b8748eb652d904096819d38a77
+S15_compteur_retard,planifie,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,,5,0,7204,35.31,a_corriger,,9,dd1d9abd0c9ac54e5e9729fbdab463089b2e8e00cc586e9cdfdece87474f7f74
+S15_compteur_retard,complet,0,qwen3.5:27b-q4_K_M,1,tests cachés réussis,corrige,corrige,0,4,0,accepter,8,0,12377,45.02,a_corriger,0.0,8,d9783412e054a2165027cfa95f14e722ff0b1f7876fdeed77855f9a14a44367a
