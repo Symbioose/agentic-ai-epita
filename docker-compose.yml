@@ -1,0 +1,29 @@
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [modeles:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
+  # Télécharge les poids au premier lancement, puis s'arrête.
+  modeles:
+    image: ollama/ollama:latest
+    environment: [OLLAMA_HOST=http://ollama:11434]
+    entrypoint: ["/bin/sh", "-c", "ollama pull qwen3:4b && ollama pull qwen2.5-coder:3b"]
+    depends_on:
+      ollama: {condition: service_healthy}
+
+  medic:
+    build: .
+    environment: [OLLAMA_HOST=http://ollama:11434]
+    volumes: [sorties:/app/sorties]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      modeles: {condition: service_completed_successfully}
+
+volumes:
+  modeles:
+  sorties:
