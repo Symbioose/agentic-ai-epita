@@ -22,7 +22,11 @@ COULEURS = {"simple": "#257de0", "planifie": "#f47230", "complet": "#00b894"}
 ROLES = {"executant": "#257de0", "planificateur": "#f47230", "relecteur": "#00b894"}
 ENCRE, DISCRET, GRILLE = "#191919", "#666666", "#e6e6e6"
 MISE_AU_POINT = ("S01", "S02", "S03", "S04")  # seuls tickets regardés pour régler l'agent
-PUISSANCE_W = 20  # hypothèse : ordre de grandeur d'un MacBook M2 en charge GPU
+PUISSANCE_W = 20  # seulement sans puissance.csv : ordre de grandeur d'un MacBook M2 en charge
+ISSUES = {  # ce que l'utilisateur constate à la fin
+    "reussi": ("Réussi", "#00b894"), "echec_avoue": ("Échec reconnu", "#b8bcc4"),
+    "abstention": ("Abstention à tort", "#7d838f"), "faux_corrige": ("Faux « corrigé »", "#d63031"),
+}
 
 plt.rcParams.update({
     "font.size": 9, "axes.edgecolor": GRILLE, "axes.labelcolor": DISCRET, "text.color": ENCRE,
@@ -35,7 +39,7 @@ plt.rcParams.update({
 def intervalle(df: pd.DataFrame, calcul, tirages: int = 5000) -> tuple[float, float]:
     """IC 95 % par bootstrap sur les SCÉNARIOS, pas sur les exécutions.
 
-    Trois répétitions du même ticket se ressemblent : les traiter comme
+    Les répétitions du même ticket se ressemblent : les traiter comme
     indépendantes donnerait un intervalle trop étroit.
     """
     alea = np.random.default_rng(0)
@@ -46,6 +50,27 @@ def intervalle(df: pd.DataFrame, calcul, tirages: int = 5000) -> tuple[float, fl
         valeurs.append(calcul(tirage))
     valeurs = [v for v in valeurs if np.isfinite(v)]
     return tuple(np.percentile(valeurs, [2.5, 97.5])) if valeurs else (np.nan, np.nan)
+
+
+def issue(l) -> str:
+    if l.succes:
+        return "reussi"
+    return {"corrige": "faux_corrige", "echec": "echec_avoue", "panne": "echec_avoue"}.get(l.statut, "abstention")
+
+
+def ajouter_energie(df: pd.DataFrame, couts: pd.DataFrame, fichier: Path) -> pd.DataFrame:
+    """Énergie du GPU par exécution, en intégrant la puissance relevée chaque seconde par nvidia-smi."""
+    if not fichier.exists():
+        return df.assign(wh=df.duree_s * PUISSANCE_W / 3600)
+    p = pd.read_csv(fichier, header=None, names=["t", "w", "charge", "mem"], skipinitialspace=True)
+    p["t"] = pd.to_datetime(p.t, format="%Y/%m/%d %H:%M:%S.%f", utc=True)
+    c = couts.assign(fin=pd.to_datetime(couts.timestamp, utc=True))
+    c["debut"] = c.fin - pd.to_timedelta(c.latency_ms, unit="ms")
+    cles = ["scenario_id", "variante", "repetition"]
+    bornes = c.groupby(cles).agg(debut=("debut", "min"), fin=("fin", "max")).reset_index()
+    bornes["wh"] = [p.w[(p.t >= b.debut) & (p.t <= b.fin)].mean() * (b.fin - b.debut).total_seconds() / 3600
+                    for b in bornes.itertuples()]
+    return df.merge(bornes[[*cles, "wh"]], on=cles, how="left")
 
 
 def tokens_par_succes(d: pd.DataFrame) -> float:
@@ -66,11 +91,13 @@ def resumer(df: pd.DataFrame) -> pd.DataFrame:
             "latence_s": d.duree_s.mean(), "latence_ecart_type": d.duree_s.std(),
             "tokens": d.tokens.mean(), "tokens_ecart_type": d.tokens.std(),
             "tokens_par_succes": tokens_par_succes(d),
-            "wh_par_scenario": d.duree_s.mean() * PUISSANCE_W / 3600,
+            "wh_par_scenario": d.wh.mean(), "wh_par_succes": d.wh.sum() / max(d.succes.sum(), 1),
             "pannes_pct": 100 * d.panne.mean(), "appels": d.appels.mean(),
             "appels_echoues_pct": 100 * d.appels_echoues.sum() / d.appels.sum(),
             # « corrige » annoncé alors que les tests cachés disent non : le pire cas pour l'utilisateur
-            "faux_corriges": int(((d.statut == "corrige") & (d.succes == 0)).sum()),
+            "faux_corriges": int((d.issue == "faux_corrige").sum()),
+            # Quand l'agent dit « corrigé », à quelle fréquence est-ce vrai ?
+            "corriges_fiables_pct": 100 * d[d.statut == "corrige"].succes.mean(),
         })
     return pd.DataFrame(lignes)
 
@@ -128,6 +155,23 @@ def figures(df: pd.DataFrame, couts: pd.DataFrame, resume: pd.DataFrame, dossier
     ax.set(yticks=y, yticklabels=noms, xlim=(0, 100), ylim=(-0.5, len(presents) - 0.3), xlabel="Scénarios réussis (%), IC 95 %")
     ax.grid(axis="y", visible=False)
     sauver(fig, "succes")
+
+    # 1 bis. Comment se terminent les exécutions ?
+    parts = df.groupby("variante").issue.value_counts(normalize=True).unstack(fill_value=0) * 100
+    fig, ax = plt.subplots(figsize=(6, 2.1))
+    gauche = np.zeros(len(presents))
+    for cle, (nom, couleur) in ISSUES.items():
+        val = np.array([parts.loc[v].get(cle, 0) for v in presents])
+        ax.barh(y, val, left=gauche, height=0.5, color=couleur, edgecolor="white", linewidth=1.5, label=nom)
+        for yi, g, x in zip(y, gauche, val):
+            if x >= 4:
+                ax.text(g + x / 2, yi, f"{x:.0f}", ha="center", va="center", fontsize=8,
+                        color="white" if cle in ("faux_corrige", "abstention") else ENCRE)
+        gauche += val
+    ax.set(yticks=y, yticklabels=noms, xlabel="Part des exécutions (%)", xlim=(0, 100))
+    ax.grid(axis="y", visible=False)
+    ax.legend(frameon=False, ncol=4, loc="lower left", bbox_to_anchor=(-0.12, 1), fontsize=8, columnspacing=1, handlelength=1.2)
+    sauver(fig, "issues")
 
     # 2. Tokens par exécution
     fig, ax = plt.subplots(figsize=(6, 2.3))
@@ -202,6 +246,8 @@ def main() -> None:
     df = pd.read_csv(dossier / "executions.csv")
     couts = pd.read_csv(dossier / "costs.csv")
     df["duree_s"] = df.duree_s.fillna(0)
+    df["issue"] = [issue(l) for l in df.itertuples()]
+    df = ajouter_energie(df, couts, dossier / "puissance.csv")
 
     tables = dossier / "tables"
     tables.mkdir(exist_ok=True)
