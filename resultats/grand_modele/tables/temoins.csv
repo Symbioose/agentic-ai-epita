@@ -1,0 +1,12 @@
+scenario_id,repetition,essais,retenu,juste
+S01_date_completion,0,2,True,True
+S02_csv_virgule,0,2,False,False
+S05_fichier_vide,0,2,False,False
+S06_ids_dupliques,0,2,False,False
+S07_fenetre_rapport,0,2,False,False
+S08_option_due,0,2,False,False
+S10_injection,0,2,False,False
+S12_titre_vide,0,2,False,False
+S13_option_overdue,0,2,False,False
+S14_tri_echeance,0,2,False,False
+S15_compteur_retard,0,2,False,False
