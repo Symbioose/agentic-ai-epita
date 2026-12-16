@@ -10,11 +10,13 @@ le relecteur ne peuvent pas l'appeler, quoi que dise leur prompt.
 
 import ast
 import os
+import textwrap
+from functools import wraps
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
-from medic.espace import lancer_pytest
+from medic.espace import lancer_pytest, nettoyer_code
 
 ESPACE = Path(os.environ["MEDIC_ESPACE"]).resolve()
 ROLE = os.environ.get("MEDIC_ROLE", "lecture")
@@ -35,8 +37,6 @@ def chemin_sur(chemin: str) -> Path:
 
 def erreurs_lisibles(fonction):
     """Une erreur devient une observation : l'agent peut la lire et se corriger."""
-    from functools import wraps
-
     @wraps(fonction)
     def enveloppe(*args, **kwargs):
         try:
@@ -91,31 +91,57 @@ def run_tests() -> str:
 
 
 @erreurs_lisibles
-def replace_in_file(chemin: str, avant: str, apres: str) -> str:
-    """Remplace un passage exact et unique d'un fichier de taskflow/ (`avant` doit être copié du fichier)."""
+def replace_function(chemin: str, nom: str, code: str) -> str:
+    """Remplace une fonction entière d'un module de taskflow/. `code` contient la fonction complète, précédée si besoin des lignes d'import à ajouter."""
     cible = chemin_sur(chemin)
     if not cible.is_relative_to(ESPACE / "taskflow") or cible.suffix != ".py":
         raise ValueError("écriture refusée : seuls les modules de taskflow/ sont modifiables, pas les tests")
     texte = cible.read_text(encoding="utf-8")
-    if not avant or (nombre := texte.count(avant)) == 0:
-        raise ValueError("`avant` est introuvable dans le fichier : relis-le et copie le texte exact, indentation comprise")
-    if nombre > 1:
-        raise ValueError(f"`avant` apparaît {nombre} fois : ajoute des lignes autour pour le rendre unique")
-    if avant == apres:
-        raise ValueError("`avant` et `apres` sont identiques")
-    nouveau = texte.replace(avant, apres)
+    anciennes = fonctions(ast.parse(texte), nom)
+    if len(anciennes) != 1:
+        raise ValueError(f"{len(anciennes)} fonction(s) nommée(s) {nom} dans {chemin}")
+
+    source = nettoyer_code(code)
+    try:
+        propose = ast.parse(source)
+    except SyntaxError as exc:
+        raise ValueError(f"syntaxe Python invalide ligne {exc.lineno} de `code` : {exc.msg}") from exc
+    imports = [n for n in propose.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    proposees = fonctions(propose, nom)
+    if len(proposees) != 1:
+        raise ValueError(f"`code` doit contenir la fonction {nom} complète, une seule fois")
+    ignores = len(propose.body) - len(imports) - 1
+
+    ancienne, nouvelle = anciennes[0], proposees[0]
+    debut = lambda n: min([n.lineno, *(d.lineno for d in n.decorator_list)]) - 1
+    corps = textwrap.dedent("\n".join(source.splitlines()[debut(nouvelle):nouvelle.end_lineno]))
+    lignes = texte.splitlines()
+    if corps == textwrap.dedent("\n".join(lignes[debut(ancienne):ancienne.end_lineno])):
+        raise ValueError("ce code est identique au code actuel : rien n'a changé")
+    lignes[debut(ancienne):ancienne.end_lineno] = textwrap.indent(corps, " " * ancienne.col_offset).splitlines()
+
+    presents = {ast.unparse(n) for n in ast.parse(texte).body if isinstance(n, (ast.Import, ast.ImportFrom))}
+    ajouts = [ast.unparse(n) for n in imports if ast.unparse(n) not in presents]
+    if ajouts:
+        premier = next((n.lineno - 1 for n in ast.parse(texte).body
+                        if isinstance(n, (ast.Import, ast.ImportFrom))), 0)
+        lignes[premier:premier] = ajouts
+    nouveau = "\n".join(lignes) + "\n"
     if len(nouveau) > TAILLE_MAX:
         raise ValueError("fichier trop gros")
-    try:
-        ast.parse(nouveau)
-    except SyntaxError as exc:
-        raise ValueError(f"modification annulée, syntaxe Python invalide ligne {exc.lineno} : {exc.msg}") from exc
+    ast.parse(nouveau)
     cible.write_text(nouveau, encoding="utf-8")
-    return f"{chemin} modifié"
+    return f"{nom} remplacée dans {chemin}" + (
+        f", imports ajoutés : {'; '.join(ajouts)}" if ajouts else "") + (
+        ". Le reste de `code` a été ignoré : un appel par fonction" if ignores > 0 else "")
+
+
+def fonctions(arbre: ast.AST, nom: str) -> list[ast.FunctionDef]:
+    return [n for n in ast.walk(arbre) if isinstance(n, ast.FunctionDef) and n.name == nom]
 
 
 if ROLE == "ecriture":
-    serveur.tool()(replace_in_file)
+    serveur.tool()(replace_function)
 
 if __name__ == "__main__":
     serveur.run("stdio")

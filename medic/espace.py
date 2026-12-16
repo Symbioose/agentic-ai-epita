@@ -1,11 +1,13 @@
 """Espace de travail isolé : l'agent n'agit jamais sur le dépôt d'origine."""
 
+import ast
 import difflib
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 from pathlib import Path
 
 IGNORES = shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache", "*.pyc")
@@ -49,6 +51,34 @@ def calculer_diff(avant: dict[str, str], apres: dict[str, str]) -> str:
             f"b/{nom}",
         )
     return "".join(morceaux)
+
+
+def nettoyer_code(code: str) -> str:
+    """Répare les manies des petits modèles : balises Markdown, échappements en double.
+
+    On ne touche au code que s'il n'est pas du Python valide, et on ne garde une
+    réparation que si elle le rend valide.
+    """
+    lignes = [l for l in code.strip("\n").splitlines() if not l.startswith("```")]
+    code = textwrap.dedent("\n".join(lignes))
+    guillemets = code.replace('\\"', '"').replace("\\'", "'")
+    for candidat in (code, guillemets, guillemets.replace("\\\\n", "\\n"), guillemets.replace("\\n", "\n")):
+        try:
+            ast.parse(textwrap.dedent(candidat))
+            return textwrap.dedent(candidat)
+        except SyntaxError:
+            continue
+    return code
+
+
+def essayer_test(espace: Path, code: str) -> tuple[bool, str]:
+    """Exécute un test dans une copie jetable : il ne pollue pas le travail de l'agent."""
+    copie = copier_depot(espace)
+    try:
+        (copie / "tests" / "test_temoin.py").write_text(nettoyer_code(code), encoding="utf-8")
+        return lancer_pytest(copie, "tests/test_temoin.py")
+    finally:
+        supprimer(copie)
 
 
 def lancer_pytest(espace: Path, cible: str = "tests", delai: int = 30) -> tuple[bool, str]:
