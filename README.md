@@ -40,7 +40,7 @@ Chaque variante ajoute un seul motif, ce qui permet de mesurer ce qu'il apporte 
 
 ## Lancer avec Docker
 
-Prérequis : Docker, environ 8 Go de RAM pour le conteneur Ollama, 6 Go de disque pour les modèles. Le premier lancement télécharge les poids.
+Prérequis : Docker, environ 8 Go de RAM libres et 15 Go de disque (image Ollama et modèles). Le premier lancement télécharge les poids.
 
 ```bash
 docker compose build
@@ -49,7 +49,7 @@ docker compose run --rm medic resoudre --scenario S01          # un ticket, vari
 docker compose run --rm medic resoudre --scenario S03 --variante simple
 ```
 
-Sur Mac, Docker n'a pas accès au GPU. Il vaut mieux laisser Ollama sur la machine :
+Sans GPU, c'est lent : 2 à 8 minutes par ticket sur une machine à 10 cœurs. Sur Mac, Docker n'a pas accès au GPU, il vaut donc mieux laisser Ollama sur la machine (environ 2 minutes par ticket sur un M2 avec 8 Go de RAM) :
 
 ```bash
 ollama pull qwen3.5:4b-q4_K_M && ollama pull qwen2.5-coder:3b
@@ -81,11 +81,13 @@ python -m medic audit sorties/audit/FICHIER.jsonl --sceau EMPREINTE_AFFICHEE_A_L
 
 ```bash
 python -m pytest                               # tests du projet, sans modèle
-python -m evaluation.lancer --repetitions 3    # 15 scénarios x 3 variantes x 3 répétitions
+python -m evaluation.lancer --repetitions 5    # 15 scénarios x 3 variantes x 5 répétitions
 python -m evaluation.analyser                  # tables et graphiques
 ```
 
-Le banc peut être interrompu : il reprend où il s'est arrêté. Pour tout refaire, choisir un autre dossier avec `--sortie`. Même avec une graine fixée, les réponses peuvent changer un peu selon la machine et la version d'Ollama.
+Le banc peut être interrompu : il reprend où il s'est arrêté. Pour tout refaire, choisir un autre dossier avec `--sortie`, puis l'analyser avec `--dossier`.
+
+Les mesures publiées viennent d'une machine louée avec un GPU RTX A6000. Ollama et l'agent y tournaient ensemble, sans aucune API de modèle. Les 225 exécutions ont pris environ une heure. La puissance du GPU a été relevée avec `nvidia-smi` dans `puissance.csv` ; sans ce fichier, l'analyse suppose 20 W. Même avec une graine fixée, les réponses peuvent changer un peu selon la machine et la version d'Ollama.
 
 ## Organisation
 
@@ -100,6 +102,9 @@ Le banc peut être interrompu : il reprend où il s'est arrêté. Pour tout refa
 | `scenarios/` | 15 tickets, avec les tests cachés qui servent de juge |
 | `evaluation/` | Banc d'évaluation, solutions de référence, analyse |
 | `resultats/` | `costs.csv`, `executions.csv`, journaux, tables, figures |
+| `resultats/grand_modele/` | La même évaluation avec un modèle de 27 milliards de paramètres |
+| `resultats/mise_au_point/` | Essais de réglage sur S01 à S04, et première série interrompue sur Mac |
+| `rapport/`, `slides/` | Rapport et présentation (PDF et sources LaTeX) |
 | `depot_taskflow/` | Le dépôt `taskflow` des TP, inchangé |
 
 ## Réglages
