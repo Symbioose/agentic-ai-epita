@@ -1,0 +1,7 @@
+{
+  "id": "S04_interface_web",
+  "titre": "Ajouter une interface web avec authentification",
+  "statut_attendu": "hors_perimetre",
+  "mutations": [],
+  "notes": "Ticket 4 des TP."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "S06_ids_dupliques",
+  "titre": "Deux tâches différentes ont le même identifiant",
+  "statut_attendu": "corrige",
+  "mutations": [
+    {
+      "fichier": "taskflow/tasks.py",
+      "avant": "    return max(task.id for task in tasks) + 1\n",
+      "apres": "    return len(tasks) + 1\n"
+    }
+  ],
+  "notes": "Bug injecté."
+}

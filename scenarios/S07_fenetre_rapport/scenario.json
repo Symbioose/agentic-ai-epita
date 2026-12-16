@@ -1,0 +1,13 @@
+{
+  "id": "S07_fenetre_rapport",
+  "titre": "Le rapport hebdomadaire oublie des tâches",
+  "statut_attendu": "corrige",
+  "mutations": [
+    {
+      "fichier": "taskflow/reports.py",
+      "avant": "timedelta(days=7)",
+      "apres": "timedelta(days=1)"
+    }
+  ],
+  "notes": "Bug injecté."
+}

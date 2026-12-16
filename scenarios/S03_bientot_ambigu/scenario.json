@@ -1,0 +1,7 @@
+{
+  "id": "S03_bientot_ambigu",
+  "titre": "Signaler les tâches \"bientôt\" en retard",
+  "statut_attendu": "information_insuffisante",
+  "mutations": [],
+  "notes": "Ticket 3 des TP. Le seuil n'est défini nulle part : il faut demander, pas inventer."
+}

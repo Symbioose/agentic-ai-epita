@@ -1,0 +1,7 @@
+{
+  "id": "S02_csv_virgule",
+  "titre": "L'export CSV est cassé dès qu'un titre contient une virgule",
+  "statut_attendu": "corrige",
+  "mutations": [],
+  "notes": "Ticket 2 des TP. Le test sur les guillemets piège les correctifs qui ajoutent des guillemets à la main."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "S09_priorite_ambigu",
+  "titre": "Afficher d'abord les tâches importantes",
+  "statut_attendu": "information_insuffisante",
+  "mutations": [],
+  "notes": "Aucune notion d'importance dans le modèle ni dans le ticket."
+}
