@@ -36,7 +36,15 @@ Un relecteur qui se contente de lire un diff se laisse convaincre facilement. Ic
 | `planifie` | ✓ | ✓ | |
 | `complet` | ✓ | ✓ | ✓ |
 
-Chaque variante ajoute un seul motif, ce qui permet de mesurer ce qu'il apporte et ce qu'il coûte. Les résultats sont dans `resultats/` et commentés dans `rapport/rapport.pdf`.
+Chaque variante ajoute un seul motif, ce qui permet de mesurer ce qu'il apporte et ce qu'il coûte.
+
+| 75 exécutions par variante, modèle 4B | `simple` | `planifie` | `complet` |
+|---|:-:|:-:|:-:|
+| Succès | 56 % | 55 % | 48 % |
+| Corrections annoncées à tort | 39 % | 36 % | 21 % |
+| Tokens par exécution | 7 217 | 8 665 | 19 654 |
+
+Avec un modèle de 27 milliards de paramètres, les trois variantes réussissent 14 tickets sur 15 (une répétition). Les résultats sont dans `resultats/` et commentés dans `rapport/rapport.pdf`.
 
 ## Lancer avec Docker
 
@@ -83,6 +91,7 @@ python -m medic audit sorties/audit/FICHIER.jsonl --sceau EMPREINTE_AFFICHEE_A_L
 python -m pytest                               # tests du projet, sans modèle
 python -m evaluation.lancer --repetitions 5    # 15 scénarios x 3 variantes x 5 répétitions
 python -m evaluation.analyser                  # tables et graphiques
+python -m evaluation.analyser --dossier resultats/grand_modele && python -m evaluation.comparer
 ```
 
 Le banc peut être interrompu : il reprend où il s'est arrêté. Pour tout refaire, choisir un autre dossier avec `--sortie`, puis l'analyser avec `--dossier`.
@@ -102,7 +111,7 @@ Les mesures publiées viennent d'une machine louée avec un GPU RTX A6000. Ollam
 | `scenarios/` | 15 tickets, avec les tests cachés qui servent de juge |
 | `evaluation/` | Banc d'évaluation, solutions de référence, analyse |
 | `resultats/` | `costs.csv`, `executions.csv`, journaux, tables, figures |
-| `resultats/grand_modele/` | La même évaluation avec un modèle de 27 milliards de paramètres |
+| `resultats/grand_modele/` | Les 15 tickets avec un modèle de 27 milliards de paramètres (une répétition) |
 | `resultats/mise_au_point/` | Essais de réglage sur S01 à S04, et première série interrompue sur Mac |
 | `rapport/`, `slides/` | Rapport et présentation (PDF et sources LaTeX) |
 | `depot_taskflow/` | Le dépôt `taskflow` des TP, inchangé |
