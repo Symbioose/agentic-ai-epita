@@ -104,16 +104,20 @@ def resumer(df: pd.DataFrame) -> pd.DataFrame:
 
 def ecarts(df: pd.DataFrame) -> pd.DataFrame:
     """Comparaisons appariées : même ticket, même répétition, deux variantes."""
-    t = df.pivot_table(index=["scenario_id", "repetition"], columns="variante", values=["succes", "tokens"])
+    df = df.assign(faux=(df.issue == "faux_corrige").astype(int))
+    t = df.pivot_table(index=["scenario_id", "repetition"], columns="variante", values=["succes", "tokens", "faux"])
     lignes = []
     for a, b in (("simple", "planifie"), ("planifie", "complet"), ("simple", "complet")):
         if a not in t["succes"] or b not in t["succes"]:
             continue
-        d = pd.DataFrame({"s": t["succes"][b] - t["succes"][a], "k": t["tokens"][b] / t["tokens"][a]}).dropna().reset_index()
+        d = pd.DataFrame({"s": t["succes"][b] - t["succes"][a], "k": t["tokens"][b] / t["tokens"][a],
+                          "f": t["faux"][b] - t["faux"][a]}).dropna().reset_index()
         bas, haut = intervalle(d, lambda x: x.s.mean())
+        faux_bas, faux_haut = intervalle(d, lambda x: x.f.mean())
         lignes.append({"de": a, "vers": b, "gain_succes_pts": 100 * d.s.mean(), "ic_bas": 100 * bas,
                        "ic_haut": 100 * haut, "gagnes": int((d.s > 0).sum()), "perdus": int((d.s < 0).sum()),
-                       "ratio_tokens_median": d.k.median()})
+                       "ratio_tokens_median": d.k.median(), "ecart_faux_corriges_pts": 100 * d.f.mean(),
+                       "faux_ic_bas": 100 * faux_bas, "faux_ic_haut": 100 * faux_haut})
     return pd.DataFrame(lignes)
 
 
