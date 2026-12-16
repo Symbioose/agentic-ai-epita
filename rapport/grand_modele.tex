@@ -1,0 +1,13 @@
+\subsection{Et avec un modèle plus gros ?}
+
+Mes échecs viennent-ils de l'architecture ou du petit modèle ? Pour le savoir, j'ai relancé les 15 tickets avec \code{qwen3.5:27b}, sans changer une ligne de code. J'avais prévu trois répétitions, mais je n'en ai fait qu'une pour des raisons de temps (45 exécutions). C'est donc une expérience secondaire.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.86\linewidth]{modeles}
+\caption{Les mêmes tickets avec un modèle de 4 ou de 27 milliards de paramètres. 75 exécutions par ligne pour le premier, 15 pour le second.}
+\label{fig:modeles}
+\end{figure}
+
+\textbf{Les trois variantes réussissent 14 tickets sur 15} (93 \%, intervalle $[80 ; 100]$). Le choix du modèle compte donc beaucoup plus que le choix des motifs (figure~\ref{fig:modeles}). La variante simple consomme 6\,471 tokens par succès avec le gros modèle, contre 12\,887 avec le petit. Elle est en revanche plus lente (25~s au lieu de 10) et demande plus d'énergie (1,9~Wh par succès au lieu de 0,8). Mais elle en demande moins que la variante complète du petit modèle (3,3~Wh), qui réussit deux fois moins souvent.
+
+\textbf{Le test témoin n'a presque pas fonctionné ici.} Le gros modèle a laissé le champ du code vide pour 10 tickets sur 11, et l'agent est retombé sur la critique par le modèle. Je ne peux donc pas conclure sur l'intérêt du témoin avec un modèle plus fort. Ce modèle demande aussi environ 22~Go de mémoire GPU : il ne tourne pas sur mon Mac.

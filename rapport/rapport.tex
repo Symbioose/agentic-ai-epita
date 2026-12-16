@@ -1,0 +1,147 @@
+\input{preambule}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries\color{bleu} Medic : un agent local qui traite des tickets\\[2pt] et qui doit prouver ses corrections}\\[8pt]
+{\large Emile Jouannet} \quad EPITA SCIA\\[2pt]
+{\small Projet « Agentification et motifs de conception agentiques », décembre 2026\\
+Code : \url{https://github.com/Symbioose/agentic-ai-epita}}
+\end{center}
+\vspace{2pt}
+\input{resume}
+
+\section{Le problème}
+
+\subsection{Pourquoi les tickets d'incident}
+Corriger des bugs prend une part énorme du temps des développeurs. Dans l'enquête de Stripe \cite{stripe}, ils déclarent une semaine moyenne de 41,1 heures, dont 13,5 heures sur la dette technique et 3,8 heures sur du mauvais code. C'est du déclaratif, donc à prendre comme un ordre de grandeur.
+
+Le deuxième problème, c'est le ticket lui-même. Zimmermann et ses coauteurs \cite{zimmermann} ont interrogé développeurs et utilisateurs (466 réponses). Les développeurs ont surtout besoin des étapes pour reproduire le bug, des traces d'erreur et des cas de test. Ce sont justement des éléments que les utilisateurs fournissent mal. Un bon agent doit donc savoir corriger, mais aussi dire « il me manque une information ».
+
+\subsection{Pourquoi un agent et pas un simple appel au modèle}
+Traiter un ticket demande de chercher dans le code, de modifier, de lancer les tests et de réagir au résultat. On ne connaît pas les étapes à l'avance. Un seul appel au modèle ne peut ni lire les fichiers ni vérifier ce qu'il affirme.
+
+Le local a aussi un vrai intérêt ici : un ticket et du code source peuvent contenir des informations internes. Avec Ollama, rien ne part vers un fournisseur de modèles.
+
+\subsection{Ce que fait Medic}
+Je suis parti des TP sur \code{taskflow}, une petite bibliothèque Python de gestion de tâches. Medic reçoit un ticket et rend une des quatre réponses suivantes :
+\begin{itemize}
+\item \textbf{corrige} : le code est modifié, avec un diff et des tests qui passent ;
+\item \textbf{information\_insuffisante} : il manque une règle métier, et l'agent pose la question ;
+\item \textbf{hors\_perimetre} : la demande ne concerne pas ce projet ;
+\item \textbf{echec} : l'agent n'y arrive pas et le dit.
+\end{itemize}
+Il travaille toujours sur une copie du dépôt. Pour appliquer le correctif, il faut l'option \code{-{}-appliquer}, puis taper « oui ». L'humain garde la décision.
+
+\section{Architecture}
+
+\begin{figure}[H]\centering
+\input{schema}
+\caption{Variante complète. Les couleurs indiquent le rôle : planificateur (orange), exécutant (bleu), relecteur (vert). Les cadres gris sont du code classique, sans modèle.}
+\label{fig:archi}
+\end{figure}
+
+Le graphe est écrit avec LangGraph. Un seul modèle joue les trois rôles, avec des consignes et des droits différents. Le parcours est celui de la figure~\ref{fig:archi} :
+\begin{enumerate}
+\item Le \textbf{planificateur} lit le code et classe le ticket. S'il est ambigu ou hors sujet, on s'arrête là.
+\item Le \textbf{relecteur} écrit un test qui reproduit le bug, \emph{avant} toute correction.
+\item L'\textbf{exécutant} lit, modifie et teste, un outil à la fois.
+\item Le \textbf{programme} constate les faits : y a-t-il un diff ? les tests passent-ils ?
+\item Le \textbf{relecteur} rejoue son test. S'il échoue encore, l'exécutant repart avec le message d'erreur.
+\end{enumerate}
+
+\begin{table}[H]\centering\small
+\begin{tabular}{lccc}\toprule
+Variante & Planificateur & Exécutant et outils & Relecteur \\ \midrule
+Simple & & oui & \\
+Planifié & oui & oui & \\
+Complet & oui & oui & oui \\ \bottomrule
+\end{tabular}
+\caption{Les trois variantes. Chacune ajoute un seul motif à la précédente, ce qui permet de mesurer l'effet de chaque motif.}
+\label{tab:variantes}
+\end{table}
+
+\section{Les motifs utilisés, et pourquoi}
+
+\subsection{Utilisation d'outils avec MCP}
+Les outils sont servis par un vrai serveur MCP, dans un processus séparé. L'agent les découvre à la connexion : je ne recopie pas leur description à la main. Il y en a cinq : \code{outline}, \code{read\_file}, \code{search\_code}, \code{run\_tests} et \code{replace\_function}.
+
+\textbf{Les droits dépendent du rôle.} Le planificateur et le relecteur se connectent en lecture seule. Pour eux, l'outil d'écriture n'existe pas : ce n'est pas une consigne dans un prompt, c'est le serveur qui ne le déclare pas. L'exécutant, lui, peut écrire uniquement dans \code{taskflow/}, donc jamais dans les tests.
+
+\textbf{Le JSON est contraint.} À chaque tour, je construis un schéma à partir des outils découverts, et Ollama force la réponse à le respecter. Si le modèle répète la même action en boucle, l'outil concerné est retiré du schéma pour le tour suivant.
+
+\textbf{Ce que j'ai appris.} Au début, l'outil d'écriture remplaçait un morceau de texte par un autre. Le petit modèle n'y arrivait presque jamais, à cause de l'indentation. Je l'ai remplacé par un outil qui prend une fonction entière et la réindente lui-même. Adapter l'outil au modèle a été plus efficace que de rallonger le prompt.
+
+\subsection{Planificateur et exécutant}
+Le planificateur sépare deux questions qu'un petit modèle mélange facilement : \emph{faut-il agir ?} et \emph{comment ?} Il produit une catégorie, une analyse et quelques étapes. Les tickets hors sujet s'arrêtent après un seul appel.
+
+Dans une première version, il ne voyait que la liste des fonctions, et il inventait des noms de champs. Il lit maintenant le code des modules. C'est possible parce que le dépôt est petit ; sur un gros projet, il faudrait d'abord sélectionner les fichiers.
+
+\subsection{Réflexion appuyée sur une preuve}
+C'est la partie qui m'a le plus intéressé. Ma première version était une autocritique classique : le modèle relit le diff et donne son avis. Pendant la mise au point, il a validé une « correction » qui remplaçait \code{title} par \code{f"\{title\}"}, c'est-à-dire rien du tout.
+
+Ce problème est connu. Huang et al.\ \cite{huang} montrent que les modèles corrigent mal leur raisonnement sans retour extérieur, et CRITIC \cite{critic} montre que c'est le retour d'un outil qui fait la différence. J'ai donc remplacé l'avis par une preuve, que j'appelle le \textbf{test témoin} :
+\begin{itemize}
+\item le relecteur écrit un test à partir du ticket, avant la correction ;
+\item le programme vérifie que ce test \textbf{échoue} sur le code bogué, sinon il le refuse ;
+\item après la correction, le programme le relance. Il n'y a pas d'appel au modèle à ce moment-là.
+\end{itemize}
+Si aucun test valable n'est trouvé en deux essais, on revient à la critique par le modèle. L'idée de reproduire un bug à partir de son ticket est étudiée dans LIBRO \cite{libro}, qui y arrive pour 251 bugs sur 750. Ce n'est donc pas une étape facile, et on le voit bien dans mes résultats.
+
+\subsection{Robustesse et mémoire de travail}
+\textbf{Robustesse.} Si une réponse est invalide, je renvoie l'erreur au modèle et je réessaie une fois, puis je passe à un modèle de secours (\code{qwen2.5-coder:3b}). Si tout échoue, l'agent répond « échec » au lieu de planter. Ce mécanisme a servi pour de vrai : une version du modèle principal ne gérait pas le JSON contraint sur mon Mac, et le secours a pris le relais.
+
+\textbf{Mémoire.} Le contexte est limité à 8\,192 tokens. Je garde en entier les dernières observations et les fichiers à jour. Le reste est raccourci, et une version périmée d'un fichier n'est jamais remontrée en entier.
+
+\section{Audit et explicabilité}
+Un agent qui modifie du code doit pouvoir être contrôlé après coup. Pour chaque ticket, Medic écrit donc un journal : le plan, le test témoin, chaque appel d'outil avec sa justification et son résultat, le constat du programme et la décision finale.
+
+\textbf{On ne peut pas modifier le journal sans que ça se voie.} Chaque ligne contient l'empreinte SHA-256 de la précédente. Si on change une ligne, toute la suite devient fausse. La dernière empreinte, le « sceau », est aussi enregistrée à part, ce qui permet de repérer un journal coupé à la fin. La limite : quelqu'un qui peut réécrire à la fois le journal et le sceau peut tout refaire. En entreprise, il faudrait garder le sceau ailleurs.
+
+\begin{lstlisting}
+[programme]      droits accordés   lecture : outline, read_file, run_tests, search_code
+[planificateur]  plan              a_corriger, étapes : modifier complete_task...
+[relecteur]      test témoin       échoue avant correctif, donc retenu
+[executant]      replace_function  pensée, arguments, résultat
+[programme]      constat           diff, tests réussis
+[relecteur]      preuve            le témoin réussit
+[programme]      décision finale   corrige
+\end{lstlisting}
+
+\textbf{Il y a deux niveaux d'explication.} Le champ \code{pensee} dit ce que le modèle \emph{prétend} faire. Rien ne garantit que ce soit la vraie raison de son choix. Les actions, le diff et les tests disent ce qui s'est \emph{vraiment} passé. Pour un audit, c'est le deuxième niveau qui compte, et c'est pour ça que le constat est fait par du code et pas par le modèle.
+
+Le règlement européen sur l'IA \cite{aiact} demande, dans son article 12, un enregistrement automatique des événements pour les systèmes à haut risque. Medic n'entre a priori pas dans cette catégorie, mais le principe est bon : une décision automatique doit laisser une trace lisible. La commande \code{python -m medic audit} vérifie la chaîne et produit une version lisible en Markdown.
+
+\section{Vie privée et sécurité}
+
+\subsection{Données}
+\textbf{Toutes les données du projet sont synthétiques.} Le dépôt est celui des TP, les tickets 1 à 4 viennent des TP et j'ai ajouté les onze autres pour l'évaluation. Aucun ne décrit une vraie personne. Ce choix est volontaire : de vrais tickets contiennent souvent des noms, des adresses e-mail ou des extraits de base de données. Ce sont des données personnelles au sens de l'article~4 du RGPD \cite{rgpd}, et je n'en ai pas besoin pour mesurer un agent. C'est le principe de minimisation (article~5).
+
+\textbf{Aucune API de modèle n'est utilisée.} Le modèle est servi par Ollama, sur la même machine que l'agent. J'ai développé sur mon Mac. Pour les mesures finales, j'ai loué une machine avec GPU et j'y ai installé l'agent \emph{et} Ollama : les échanges avec le modèle restent donc internes à cette machine, que j'ai supprimée ensuite. C'était acceptable parce que les données sont synthétiques. Avec de vrais tickets, il faudrait rester sur une machine de l'entreprise, ou signer un contrat de sous-traitance avec l'hébergeur (article~28).
+
+\textbf{Si l'outil passait en production}, le journal d'audit deviendrait lui-même un fichier sensible, puisqu'il contient le ticket et du code. Il faudrait fixer une durée de conservation, limiter les accès et masquer les données personnelles avant l'envoi au modèle. Le fichier \code{costs.csv}, lui, ne contient que l'empreinte du prompt, jamais son texte.
+
+\subsection{Sécurité}
+\begin{table}[H]\centering\small
+\begin{tabular}{p{4.6cm}p{10.4cm}}\toprule
+Risque & Protection \\ \midrule
+Le ticket contient des ordres cachés (injection de prompt) & Écriture impossible hors de \code{taskflow/}, quoi que dise le modèle. Les tests ne peuvent pas être effacés. Scénario S10 dédié. \\
+Le code généré est dangereux & Copie jetable du dépôt, délai maximum de 30~s, environnement vidé des variables de l'utilisateur. \\
+L'agent annonce un faux succès & Le programme vérifie le diff et les tests. Sans eux, « corrige » devient « echec ». \\
+L'agent modifie le vrai dépôt & Il faut une confirmation humaine. \\ \bottomrule
+\end{tabular}
+\caption{Risques et protections.}
+\end{table}
+
+Il reste une limite claire : le code généré est exécuté dans un simple sous-processus, qui a accès au réseau et aux fichiers de l'utilisateur. Le conteneur Docker améliore les choses (pas de root, aucun privilège), et c'est comme ça qu'il faut lancer Medic sur un dépôt qu'on ne connaît pas.
+
+\input{resultats}
+
+\begin{thebibliography}{9}\small\raggedright
+\bibitem{stripe} Stripe, \emph{The Developer Coefficient}, 2018. \url{https://stripe.com/files/reports/the-developer-coefficient.pdf}
+\bibitem{zimmermann} T. Zimmermann et al., \emph{What Makes a Good Bug Report?}, IEEE Transactions on Software Engineering, 2010.
+\bibitem{huang} J. Huang et al., \emph{Large Language Models Cannot Self-Correct Reasoning Yet}, ICLR 2024. arXiv~2310.01798
+\bibitem{critic} Z. Gou et al., \emph{CRITIC: Large Language Models Can Self-Correct with Tool-Interactive Critiquing}, ICLR 2024. arXiv~2305.11738
+\bibitem{libro} S. Kang, J. Yoon, S. Yoo, \emph{Large Language Models are Few-shot Testers}, ICSE 2023. arXiv~2209.11515
+\bibitem{rgpd} Règlement (UE) 2016/679, RGPD, articles 4, 5 et 28.
+\bibitem{aiact} Règlement (UE) 2024/1689 sur l'intelligence artificielle, article 12.
+\end{thebibliography}
+\end{document}
