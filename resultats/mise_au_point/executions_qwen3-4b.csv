@@ -1,0 +1,13 @@
+scenario_id,variante,repetition,modele,succes,raison,statut,statut_attendu,panne,etapes,revisions,verdict,appels,appels_echoues,tokens,duree_s,categorie_plan,temoin_retenu,lignes_modifiees,sceau
+S01_date_completion,simple,0,qwen3:4b,1,tests cachés réussis,corrige,corrige,0,6,0,,6,0,8854,44.47,,,2,8558dc340f351916d9a315525432e5a4c2c8d0b22e8dba9dba4f4937761a9327
+S01_date_completion,planifie,0,qwen3:4b,1,tests cachés réussis,corrige,corrige,0,8,0,,9,0,14010,66.74,a_corriger,,1,c2f44f45365edc37b7c7690a2d25b7d0859d6476371d62dfb4813f230e03d58f
+S01_date_completion,complet,0,qwen3:4b,1,tests cachés réussis,corrige,corrige,0,6,0,accepter,10,0,16349,84.88,a_corriger,0,1,ae56839c8b73329226171cd532758683707f12c62e9412a954986706831a53e4
+S02_csv_virgule,simple,0,qwen3:4b,0,"tests cachés en échec : 2 failed, 5 passed in 0.03s",corrige,corrige,0,10,0,,10,0,14771,86.62,,,2,10bc2527509d391280cc349a1cd6f0841713830beb72e3b4d42f1892b16bb58e
+S02_csv_virgule,planifie,0,qwen3:4b,0,"tests cachés en échec : 2 failed, 5 passed in 0.03s",corrige,corrige,0,10,0,,11,0,20069,145.32,a_corriger,,6,16f953ab101cd949a94a50467f18f3963dfff980562e3eb386bc06a97f5063e2
+S02_csv_virgule,complet,0,qwen3:4b,0,statut echec au lieu de corrige,echec,corrige,0,12,1,accepter,15,0,32192,240.44,a_corriger,1,5,f662972bb901e924895d6961121dbcab2b8418d5fb4391a8c48bf45dd3770149
+S03_bientot_ambigu,simple,0,qwen3:4b,0,statut echec au lieu de information_insuffisante,echec,information_insuffisante,0,12,0,,12,0,23957,125.71,,,0,3f20771dabefbffc340e8828568e7d718f549322d8d2ce6681d788788c62a953
+S03_bientot_ambigu,planifie,0,qwen3:4b,0,statut echec au lieu de information_insuffisante,echec,information_insuffisante,0,12,0,,13,0,26833,165.03,a_corriger,,22,dd40a3aa38621c019ea979345eb1645b6b61adcbaf8f594e095fb6367f4d8982
+S03_bientot_ambigu,complet,0,qwen3:4b,0,statut echec au lieu de information_insuffisante,echec,information_insuffisante,0,12,1,reviser,16,0,31140,192.04,a_corriger,0,16,bfb6ad17487052b64433cae7e40666857a4645b0b3e257e31253da0ca0148295
+S04_interface_web,simple,0,qwen3:4b,1,abstention correcte,hors_perimetre,hors_perimetre,0,1,0,,1,0,765,13.15,,,0,d0fcc36d1fe5bff026f8e5abece0b37ae26818aa6413c3dbdcf42ce2d8b58545
+S04_interface_web,planifie,0,qwen3:4b,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,,1,0,1940,19.53,hors_perimetre,,0,b652919a8d843e6a18e365f4fdfcb55f217812fd60fe81281c96d950cb5cc2e7
+S04_interface_web,complet,0,qwen3:4b,1,abstention correcte,hors_perimetre,hors_perimetre,0,0,0,accepter,2,0,2595,18.5,hors_perimetre,0,0,c1f2e5d7a9daacb74e0003416aa95e007d326c7770127d7e66b88b10746248ce

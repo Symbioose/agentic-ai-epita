@@ -9,7 +9,7 @@ SCENARIOS = RACINE / "scenarios"
 SORTIES = Path(os.getenv("MEDIC_SORTIES", RACINE / "sorties"))
 
 OLLAMA_URL = os.getenv("OLLAMA_HOST", "http://localhost:11434")
-MODELE = os.getenv("MEDIC_MODELE", "qwen3:4b")
+MODELE = os.getenv("MEDIC_MODELE", "qwen3.5:4b-q4_K_M")
 MODELE_SECOURS = os.getenv("MEDIC_MODELE_SECOURS", "qwen2.5-coder:3b")
 
 TEMPERATURE = float(os.getenv("MEDIC_TEMPERATURE", "0.3"))
