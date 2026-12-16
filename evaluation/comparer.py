@@ -41,8 +41,9 @@ def main() -> None:
     axes[0].set_yticks(list(y.values()), [f"{NOMS[v]}, {m}" for m, v in y])
     axes[1].tick_params(left=False)
     fig.subplots_adjust(wspace=0.16)
-    for ext in ("pdf", "png"):
-        fig.savefig(DOSSIERS["4B"] / "figures" / f"modeles.{ext}", bbox_inches="tight")
+    figures = DOSSIERS["4B"] / "figures"
+    fig.savefig(figures / "modeles.pdf", bbox_inches="tight", metadata={"CreationDate": None})
+    fig.savefig(figures / "modeles.png", bbox_inches="tight")
 
 
 if __name__ == "__main__":

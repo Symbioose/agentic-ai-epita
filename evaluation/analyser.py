@@ -142,7 +142,7 @@ def figures(df: pd.DataFrame, couts: pd.DataFrame, resume: pd.DataFrame, dossier
     dossier.mkdir(exist_ok=True)
 
     def sauver(fig, nom):
-        fig.savefig(dossier / f"{nom}.pdf", bbox_inches="tight")
+        fig.savefig(dossier / f"{nom}.pdf", bbox_inches="tight", metadata={"CreationDate": None})
         fig.savefig(dossier / f"{nom}.png", bbox_inches="tight")
         plt.close(fig)
 
