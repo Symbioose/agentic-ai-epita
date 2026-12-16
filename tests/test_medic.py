@@ -5,19 +5,29 @@ import csv
 
 import pytest
 
+from evaluation.solutions import copier_resolu
 from medic import audit, config, espace, scenarios
-from medic.agent import traiter
+from medic.agent import outils_disponibles, traiter
 from medic.llm import CHAMPS, ClientLLM, ModeleIndisponible
 from medic.outils import ouvrir_outils
-from medic.schemas import Action, Critique, Plan
+from medic.schemas import Action, Critique, Plan, Temoin
 
-CORRECTIF = Action(pensee="j'ajoute la date", outil="replace_in_file", args={
-    "chemin": "taskflow/tasks.py",
-    "avant": "            task.completed = True\n",
-    "apres": "            task.completed = True\n            task.completed_at = datetime.now().isoformat(timespec=\"seconds\")\n"})
+CORRECTIF = Action(pensee="j'ajoute la date", outil="replace_function", args={
+    "chemin": "taskflow/tasks.py", "nom": "complete_task", "code": """
+    def complete_task(tasks, task_id):
+        for task in tasks:
+            if task.id == task_id:
+                task.completed = True
+                task.completed_at = datetime.now().isoformat(timespec="seconds")
+                return task
+        raise ValueError(f"Aucune tache avec l'id {task_id}")
+"""})
 FIN = Action(pensee="fini", outil="terminer", args={
     "statut": "corrige", "cause_probable": "date jamais écrite", "correctif_propose": "écrire completed_at"})
 PLAN = Plan(analyse="bug", categorie="a_corriger", question="", etapes=["corriger complete_task"])
+
+
+INUTILE = Temoin(cas="passe déjà", code="def test_rien():\n    assert True\n")
 
 
 class FauxLLM:
@@ -62,8 +72,20 @@ def test_corrige_sans_changement_est_declasse(depot, tmp_path):
 def test_relecteur_renvoie_au_travail(depot, tmp_path):
     non = Critique(raisonnement="diff vide", verdict="reviser", consigne="modifie le code")
     oui = Critique(raisonnement="ok", verdict="accepter", consigne="")
-    r = jouer(depot, tmp_path, "complet", PLAN, FIN, non, CORRECTIF, FIN, oui)
+    r = jouer(depot, tmp_path, "complet", PLAN, INUTILE, INUTILE, FIN, non, CORRECTIF, FIN, oui)
     assert (r.diagnostic.statut, r.revisions) == ("corrige", 1)
+
+
+def test_temoin_attrape_un_faux_correctif(depot, tmp_path):
+    """Cas réel vu pendant la mise au point : le code change, les tests passent, le bug reste."""
+    temoin = Temoin(cas="date absente", code=(
+        "from taskflow.tasks import add_task, complete_task\n\ndef test_date():\n    t = []\n"
+        "    add_task(t, 'A')\n    assert complete_task(t, 1).completed_at is not None\n"))
+    faux = CORRECTIF.model_copy(update={"args": {**CORRECTIF.args, "code": CORRECTIF.args["code"].replace(
+        'datetime.now().isoformat(timespec="seconds")', "None")}})
+    r = jouer(depot, tmp_path, "complet", PLAN, INUTILE, temoin, faux, FIN, CORRECTIF, FIN)
+    assert (r.diagnostic.statut, r.revisions, r.verdict) == ("corrige", 1, "accepter")
+    assert "completed_at" in r.temoin and "test_temoin" not in r.diff
 
 
 def test_planificateur_sabstient(depot, tmp_path):
@@ -74,6 +96,11 @@ def test_planificateur_sabstient(depot, tmp_path):
 
 def test_modele_indisponible_donne_un_echec_propre(depot, tmp_path):
     assert jouer(depot, tmp_path, "simple", ModeleIndisponible("x")).diagnostic.statut == "echec"
+
+
+def test_outil_repete_retire_de_la_grammaire():
+    h = [{"outil": "search_code", "args": {}, "observation": "Déjà fait à l'étape 1"}]
+    assert outils_disponibles([{"nom": "search_code"}, {"nom": "read_file"}], h) == [{"nom": "read_file"}]
 
 
 def test_budget_detapes(depot, tmp_path):
@@ -90,23 +117,48 @@ def appeler(depot, role, *appels):
 
 
 def test_role_lecture_ne_voit_pas_loutil_decriture(depot):
-    noms, (reponse,) = appeler(depot, "lecture", ("replace_in_file", CORRECTIF.args))
-    assert "replace_in_file" not in noms and "pas autorisé" in reponse
+    noms, (reponse,) = appeler(depot, "lecture", ("replace_function", CORRECTIF.args))
+    assert "replace_function" not in noms and "pas autorisé" in reponse
 
 
 def test_frontiere_de_confiance(depot):
     avant = espace.lire_tout(depot)
-    remplacer = lambda c, a, b: ("replace_in_file", {"chemin": c, "avant": a, "apres": b})
+    remplacer = lambda chemin, nom, code: ("replace_function", {"chemin": chemin, "nom": nom, "code": code})
     _, reponses = appeler(
         depot, "ecriture",
         ("read_file", {"chemin": "../../../etc/passwd"}),
         ("read_file", {"chemin": "/etc/passwd"}),
-        remplacer("tests/test_tasks.py", "tasks = []", ""),
-        remplacer("taskflow/tasks.py", "def complete_task(", "def complete_task(("),
-        remplacer("taskflow/tasks.py", "absent du fichier", "x"),
+        remplacer("tests/test_tasks.py", "test_list_tasks_only_pending", "def test_list_tasks_only_pending(): pass"),
+        remplacer("taskflow/tasks.py", "complete_task", "def complete_task(("),
+        remplacer("taskflow/tasks.py", "inconnue", "def inconnue(): pass"),
     )
     assert all("ERREUR" in r for r in reponses)
     assert espace.lire_tout(depot) == avant
+
+
+def test_replace_function_gere_imports_et_indentation(depot):
+    code = "import csv\nfrom typing import List\ndef to_dict(self) -> dict:\n    return {}"
+    _, (r,) = appeler(depot, "ecriture", ("replace_function", {"chemin": "taskflow/tasks.py", "nom": "to_dict", "code": code}))
+    texte = (depot / "taskflow/tasks.py").read_text()
+    assert "import csv" in r and "    def to_dict(self) -> dict:\n        return {}\n" in texte
+    assert texte.startswith('"""Modele') and espace.lancer_pytest(depot)[0]
+
+
+def test_replace_function_tolere_les_manies_des_petits_modeles(depot):
+    """Retours à la ligne échappés deux fois, et fonctions en trop (ignorées)."""
+    code = "def intruse():\\n    return 0\\n\\ndef list_tasks(tasks, only_pending=False):\\n    return []"
+    _, (r,) = appeler(depot, "ecriture", ("replace_function", {"chemin": "taskflow/tasks.py", "nom": "list_tasks", "code": code}))
+    texte = (depot / "taskflow/tasks.py").read_text()
+    assert "ignoré" in r and "    return []\n" in texte and "intruse" not in texte
+
+
+@pytest.mark.parametrize("recu", [
+    'def f():\n    """doc"""\n    return "a\\n"',                       # correct : intact
+    'def f():\n    \\"\\"\\"doc\\"\\"\\"\n    return \\"a\\n\\"',   # guillemets échappés
+    '```python\ndef f():\n    """doc"""\n    return "a\\n"\n```',      # balises Markdown
+])
+def test_nettoyer_code(recu):
+    assert espace.nettoyer_code(recu) == 'def f():\n    """doc"""\n    return "a\\n"'
 
 
 def test_audit_detecte_modification_et_troncature(tmp_path):
@@ -131,18 +183,6 @@ def test_couts_enregistres_meme_en_cas_de_panne(tmp_path, monkeypatch):
     assert {l["status"] for l in lignes} == {"erreur"}
 
 
-SOLUTIONS = {
-    "S01": CORRECTIF.args,
-    "S02": {"chemin": "taskflow/reports.py",
-            "avant": "        f.write(\"id,title,due_date,completed\\n\")\n        for task in tasks:\n            f.write(f\"{task.id},{task.title},{task.due_date or ''},{task.completed}\\n\")",
-            "apres": "        import csv\n        w = csv.writer(f, lineterminator=\"\\n\")\n        w.writerow([\"id\", \"title\", \"due_date\", \"completed\"])\n        for task in tasks:\n            w.writerow([task.id, task.title, task.due_date or '', task.completed])"},
-    "S05": {"chemin": "taskflow/storage.py", "avant": "    if not file_path.exists():",
-            "apres": "    if not file_path.exists() or file_path.stat().st_size == 0:"},
-    "S12": {"chemin": "taskflow/tasks.py", "avant": "    new_task = Task(",
-            "apres": "    if not title.strip():\n        raise ValueError(\"titre vide\")\n    new_task = Task("},
-}
-
-
 @pytest.mark.parametrize("s", [s for s in scenarios.charger() if s.statut_attendu == "corrige"], ids=lambda s: s.id)
 def test_les_tests_caches_discriminent(s):
     """Chaque test caché doit échouer sur le code bogué et réussir sur une vraie solution."""
@@ -150,10 +190,10 @@ def test_les_tests_caches_discriminent(s):
     try:
         assert espace.lancer_pytest(dossier)[0], "les tests visibles doivent passer malgré le bug"
         assert not scenarios.juger(s, dossier, "corrige", "x")[0]
-        solution = SOLUTIONS.get(s.id[:3]) or {
-            "chemin": s.mutations[0]["fichier"], "avant": s.mutations[0]["apres"], "apres": s.mutations[0]["avant"]}
-        fichier = dossier / solution["chemin"]
-        fichier.write_text(fichier.read_text().replace(solution["avant"], solution["apres"]))
-        assert scenarios.juger(s, dossier, "corrige", "x") == (True, "tests cachés réussis")
     finally:
         espace.supprimer(dossier)
+    resolu = copier_resolu(s)
+    try:
+        assert scenarios.juger(s, resolu, "corrige", "x") == (True, "tests cachés réussis")
+    finally:
+        espace.supprimer(resolu)

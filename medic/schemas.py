@@ -1,10 +1,13 @@
 """Formats échangés entre les rôles. Tout est validé, rien n'est parsé à la main."""
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 Statut = Literal["corrige", "information_insuffisante", "hors_perimetre", "echec"]
+
+
+Etape = Annotated[str, Field(max_length=200)]
 
 
 class Action(BaseModel):
@@ -18,18 +21,27 @@ class Action(BaseModel):
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    analyse: str = Field(description="Ce que demande le ticket, en deux phrases maximum")
+    analyse: str = Field(description="Ce que demande le ticket, en deux phrases", max_length=400)
     categorie: Literal["a_corriger", "ambigu", "hors_perimetre"]
-    question: str = Field(description="Si ambigu : la question à poser au demandeur. Sinon vide")
-    etapes: list[str] = Field(description="Si a_corriger : 2 à 5 étapes concrètes. Sinon vide", max_length=5)
+    question: str = Field(description="Si ambigu : la question à poser au demandeur. Sinon vide", max_length=300)
+    etapes: list[Etape] = Field(description="Si a_corriger : 2 à 5 étapes concrètes. Sinon vide", max_length=5)
+
+
+class Temoin(BaseModel):
+    """Test écrit par le relecteur AVANT le correctif, à partir du ticket seul."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cas: str = Field(description="Le cas du ticket que le test reproduit, en une phrase", max_length=200)
+    code: str = Field(description="Fichier pytest complet : imports puis une ou deux fonctions test_", max_length=1500)
 
 
 class Critique(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    raisonnement: str = Field(description="Le changement répond-il au ticket ? Trois phrases maximum")
+    raisonnement: str = Field(description="Le changement répond-il au ticket ? Deux phrases", max_length=400)
     verdict: Literal["accepter", "reviser"]
-    consigne: str = Field(description="Si reviser : le défaut précis à corriger. Sinon vide")
+    consigne: str = Field(description="Si reviser : le défaut précis à corriger. Sinon vide", max_length=300)
 
 
 class Diagnostic(BaseModel):
@@ -51,7 +63,7 @@ def schema_action(outils: list[dict]) -> dict:
         return {
             "type": "object",
             "properties": {
-                "pensee": {"type": "string"},
+                "pensee": {"type": "string", "maxLength": 300},
                 "outil": {"type": "string", "enum": [nom]},
                 "args": args,
             },
@@ -62,8 +74,8 @@ def schema_action(outils: list[dict]) -> dict:
         "type": "object",
         "properties": {
             "statut": {"type": "string", "enum": ["corrige", "information_insuffisante", "hors_perimetre"]},
-            "cause_probable": {"type": "string"},
-            "correctif_propose": {"type": "string"},
+            "cause_probable": {"type": "string", "maxLength": 400},
+            "correctif_propose": {"type": "string", "maxLength": 400},
         },
         "required": ["statut", "cause_probable", "correctif_propose"],
     }

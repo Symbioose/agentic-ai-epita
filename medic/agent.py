@@ -2,7 +2,8 @@
 
     simple    : exécutant seul (boucle ReAct)
     planifie  : planificateur -> exécutant
-    complet   : planificateur -> exécutant -> relecteur, avec retour possible
+    complet   : planificateur -> relecteur (test témoin) -> exécutant -> relecteur,
+                avec retour à l'exécutant tant que la preuve manque
 
 Chaque variante ajoute UN motif à la précédente. C'est ce qui permet de mesurer
 ce que chacun apporte et ce qu'il coûte.
@@ -10,6 +11,7 @@ ce que chacun apporte et ce qu'il coûte.
 
 import json
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypedDict
@@ -20,7 +22,7 @@ from medic import config, espace, prompts
 from medic.audit import Journal
 from medic.llm import ClientLLM, ModeleIndisponible
 from medic.outils import Outils, ouvrir_outils
-from medic.schemas import Action, Critique, Diagnostic, Plan, schema_action
+from medic.schemas import Action, Critique, Diagnostic, Plan, Temoin, schema_action
 
 VARIANTES = ("simple", "planifie", "complet")
 
@@ -36,6 +38,7 @@ class Etat(TypedDict, total=False):
     sortie_tests: str
     diff: str
     verdict: str
+    temoin: str
 
 
 @dataclass
@@ -52,20 +55,67 @@ class Resultat:
     appels_echoues: int
     duree_s: float
     sceau: str
+    temoin: str = ""
     fichiers: dict[str, str] = field(default_factory=dict, repr=False)
 
 
-def rendre_historique(historique: list[dict], recents: int = 5) -> str:
-    """Mémoire de travail : les dernières observations en entier, les anciennes résumées."""
+def ecriture_reussie(h: dict) -> bool:
+    return h["outil"] == "replace_function" and not h["observation"].startswith(("ERREUR", "Déjà fait"))
+
+
+def rendre_historique(historique: list[dict], recents: int = 4) -> str:
+    """Mémoire de travail : ne réinjecter que ce qui sert encore.
+
+    Restent en entier les dernières observations et les fichiers lus depuis la
+    dernière écriture. Le reste est résumé, et une version périmée d'un fichier
+    n'est jamais remontrée.
+    """
+    derniere = max((i for i, h in enumerate(historique) if ecriture_reussie(h)), default=-1)
     lignes = []
     for i, h in enumerate(historique):
-        limite = 3500 if i >= len(historique) - recents else 200
+        a_jour = h["outil"] == "read_file" and i > derniere
+        limite = 3500 if a_jour or i >= len(historique) - recents else 200
         observation = h["observation"]
         if len(observation) > limite:
             observation = observation[:limite] + " [...]"
         args = json.dumps(h["args"], ensure_ascii=False)
-        lignes.append(f"[{i + 1}] {h['pensee']}\nAction : {h['outil']}({args})\nRésultat : {observation}")
+        lignes.append(f"[{i + 1}] {h['pensee'][:160]}\nAction : {h['outil']}({args})\nRésultat : {observation}")
     return "\n\n".join(lignes) or "(rien pour l'instant)"
+
+
+def deja_fait(historique: list[dict], action: Action) -> int:
+    """Repère les boucles : même action, sans écriture réussie entre-temps."""
+    for i in range(len(historique), 0, -1):
+        h = historique[i - 1]
+        if (h["outil"], h["args"]) == (action.outil, action.args):
+            return i
+        if ecriture_reussie(h):
+            return 0
+    return 0
+
+
+def outils_disponibles(catalogue: list[dict], historique: list[dict]) -> list[dict]:
+    """Retire de la grammaire un outil que le modèle répète en boucle.
+
+    Un refus le bloque pour un tour, deux refus jusqu'à la prochaine écriture.
+    L'outil d'écriture n'est jamais bloqué plus d'un tour : c'est la sortie.
+    """
+    refus = Counter()
+    for h in historique:
+        if ecriture_reussie(h):
+            refus.clear()
+        elif h["observation"].startswith("Déjà fait"):
+            refus[h["outil"]] += 1
+    bloques = {nom for nom, n in refus.items() if n >= 2 and nom != "replace_function"}
+    if historique and historique[-1]["observation"].startswith("Déjà fait"):
+        bloques.add(historique[-1]["outil"])
+    return [o for o in catalogue if o["nom"] not in bloques]
+
+
+def lire_echec(sortie: str) -> str:
+    """Garde les lignes utiles de pytest : l'assertion et les valeurs comparées."""
+    utiles = [l for l in sortie.splitlines() if l.startswith(("E ", "FAILED", "ERROR"))]
+    return "\n".join(utiles)[:900] or sortie[-600:]
 
 
 class Agent:
@@ -78,13 +128,17 @@ class Agent:
         self.lecture, self.ecriture = lecture, ecriture
         self.avant = espace.lire_tout(dossier)
 
+    async def lire_code(self) -> str:
+        """Les modules de taskflow/, lus avec les droits de lecture seule."""
+        noms = [n for n in self.avant if n.startswith("taskflow/") and self.avant[n].strip()]
+        return "\n\n".join([f"--- {n}\n{await self.lecture.appeler('read_file', {'chemin': n})}" for n in noms])
+
     # --- Noeuds du graphe ---------------------------------------------------
 
     async def planifier(self, etat: Etat) -> Etat:
-        carte = await self.lecture.appeler("outline", {})
         plan = self.llm.demander("planificateur", [
             {"role": "system", "content": prompts.PLANIFICATEUR},
-            {"role": "user", "content": f"Ticket :\n{self.ticket}\n\nCarte du dépôt :\n{carte}"},
+            {"role": "user", "content": f"Ticket :\n{self.ticket}\n\nCode actuel :\n{await self.lire_code()}"},
         ], Plan.model_json_schema(), Plan)
         self.journal.noter("planificateur", "plan", **plan.model_dump())
         if plan.categorie == "a_corriger":
@@ -92,6 +146,33 @@ class Agent:
         statut = "information_insuffisante" if plan.categorie == "ambigu" else "hors_perimetre"
         return {"plan": plan, "diagnostic": Diagnostic(
             statut=statut, cause_probable=plan.analyse, correctif_propose=plan.question)}
+
+    async def ecrire_temoin(self, etat: Etat) -> Etat:
+        """Le relecteur écrit un test à partir du ticket ; le programme vérifie qu'il échoue
+        bien sur le code actuel. Un test qui passe déjà, ou qui plante, ne prouve rien."""
+        messages = [
+            {"role": "system", "content": prompts.TEMOIN},
+            {"role": "user", "content": f"Ticket :\n{self.ticket}\n\nCode actuel :\n{await self.lire_code()}"},
+        ]
+        for essai in (1, 2):
+            temoin = self.llm.demander("relecteur", messages, Temoin.model_json_schema(), Temoin)
+            passe, sortie = espace.essayer_test(self.dossier, temoin.code)
+            echec = lire_echec(sortie)
+            motif = ""
+            if "def test_" not in temoin.code:
+                motif = "le champ code doit contenir uniquement du Python, avec une fonction test_"
+            elif passe:
+                motif = "il réussit déjà sur le code bogué, donc il ne reproduit pas le problème"
+            elif any(x in sortie for x in ("SyntaxError", "IndentationError", "ImportError", "ModuleNotFoundError",
+                                          "NameError", "fixture '", "unexpected keyword")) or "no tests ran" in sortie:
+                motif = f"il plante pour une autre raison que le bug :\n{echec}"
+            self.journal.noter("relecteur", "test témoin", cas=temoin.cas, code=temoin.code, essai=essai,
+                               retenu=not motif, motif=motif or f"échoue avant correctif :\n{echec}")
+            if not motif:
+                return {"temoin": temoin.code}
+            messages += [{"role": "assistant", "content": temoin.model_dump_json()},
+                         {"role": "user", "content": f"Test refusé : {motif}\nÉcris-en un meilleur."}]
+        return {"temoin": ""}
 
     async def agir(self, etat: Etat) -> Etat:
         historique = etat["historique"]
@@ -106,16 +187,16 @@ class Agent:
         action = self.llm.demander("executant", [
             {"role": "system", "content": prompts.EXECUTANT.format(outils=self.ecriture.description())},
             {"role": "user", "content": message},
-        ], schema_action(self.ecriture.catalogue), Action)
+        ], schema_action(outils_disponibles(self.ecriture.catalogue, historique)), Action)
         etapes = etat["etapes"] + 1
 
         if action.outil == "terminer":
             self.journal.noter("executant", "réponse finale", pensee=action.pensee, **action.args)
             return {"etapes": etapes, "diagnostic": Diagnostic(**action.args)}
 
-        precedent = historique[-1] if historique else None
-        if precedent and (precedent["outil"], precedent["args"]) == (action.outil, action.args):
-            observation = "Action identique à la précédente, non exécutée. Fais autre chose ou termine."
+        repete = deja_fait(historique, action)
+        if repete:
+            observation = f"Déjà fait à l'étape {repete} et rien n'a changé depuis : action non exécutée. Fais autre chose."
         else:
             observation = await self.ecriture.appeler(action.outil, action.args)
         self.journal.noter("executant", f"outil {action.outil}", pensee=action.pensee,
@@ -134,6 +215,19 @@ class Agent:
 
     async def critiquer(self, etat: Etat) -> Etat:
         d = etat["diagnostic"]
+        if etat.get("temoin") and etat["diff"] and d.statut in ("corrige", "echec"):
+            # Une preuve exécutable vaut mieux qu'un avis : pas d'appel au modèle ici.
+            passe, sortie = espace.essayer_test(self.dossier, etat["temoin"])
+            echec = "" if passe else lire_echec(sortie)
+            self.journal.noter("relecteur", "preuve par le témoin", reussi=passe, sortie=echec)
+            if passe:
+                if etat["tests_ok"] and d.statut == "echec":
+                    # Budget épuisé avant la conclusion, mais le correctif est prouvé.
+                    d = Diagnostic(statut="corrige", cause_probable="Correctif validé par le test témoin")
+                return {"verdict": "accepter", "consigne": "", "diagnostic": d}
+            return {"verdict": "reviser", "revisions": etat["revisions"] + 1, "consigne": (
+                "le problème du ticket est toujours là. Ce test échoue encore :\n"
+                f"{etat['temoin']}\nRésultat :\n{echec}")}
         modifies = [l[6:] for l in etat["diff"].splitlines() if l.startswith("+++ b/")]
         code = "\n\n".join([f"--- {nom}\n{await self.lecture.appeler('read_file', {'chemin': nom})}" for nom in modifies])
         critique = self.llm.demander("relecteur", [
@@ -151,7 +245,9 @@ class Agent:
     # --- Transitions ---------------------------------------------------------
 
     def apres_plan(self, etat: Etat) -> str:
-        return "certifier" if etat.get("diagnostic") else "agir"
+        if etat.get("diagnostic"):
+            return "certifier"
+        return "ecrire_temoin" if self.variante == "complet" else "agir"
 
     def apres_action(self, etat: Etat) -> str:
         return "certifier" if etat.get("diagnostic") or etat["etapes"] >= config.MAX_ETAPES else "agir"
@@ -178,8 +274,11 @@ class Agent:
         else:
             g.add_node("planifier", self.planifier)
             g.add_edge(START, "planifier")
-            g.add_conditional_edges("planifier", self.apres_plan, ["agir", "certifier"])
+            suites = ["certifier", "ecrire_temoin" if self.variante == "complet" else "agir"]
+            g.add_conditional_edges("planifier", self.apres_plan, suites)
         if self.variante == "complet":
+            g.add_node("ecrire_temoin", self.ecrire_temoin)
+            g.add_edge("ecrire_temoin", "agir")
             g.add_node("critiquer", self.critiquer)
             g.add_node("reprendre", self.reprendre)
             g.add_conditional_edges("certifier", self.apres_constat, ["critiquer", END])
@@ -220,5 +319,6 @@ async def traiter(ticket: str, variante: str, dossier: Path, llm: ClientLLM, jou
         revisions=etat["revisions"], verdict=etat.get("verdict", ""), plan=etat.get("plan"),
         tokens=llm.total_tokens, appels=llm.appels, appels_echoues=llm.echecs,
         duree_s=round(time.perf_counter() - debut, 2), sceau=journal.sceau,
+        temoin=etat.get("temoin", ""),
         fichiers={n: t for n, t in apres.items() if agent.avant.get(n) != t},
     )
