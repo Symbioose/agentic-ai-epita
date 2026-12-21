@@ -6,6 +6,8 @@ Tout tourne en local avec Ollama. Aucun appel à une API cloud.
 
 Projet de fin de module « Agentification et motifs de conception agentiques », EPITA SCIA 2026, Emile Jouannet.
 
+**Vidéo de démonstration (5 min 15) : [`demo/demo_medic.mp4`](demo/demo_medic.mp4).** Rapport : [`rapport/rapport.pdf`](rapport/rapport.pdf). Slides : [`slides/slides.pdf`](slides/slides.pdf).
+
 ## L'idée en une image
 
 ```
@@ -114,6 +116,7 @@ Les mesures publiées viennent d'une machine louée avec un GPU RTX A6000. Ollam
 | `resultats/grand_modele/` | Les 15 tickets avec un modèle de 27 milliards de paramètres (une répétition) |
 | `resultats/mise_au_point/` | Essais de réglage sur S01 à S04, et première série interrompue sur Mac |
 | `rapport/`, `slides/` | Rapport et présentation (PDF et sources LaTeX) |
+| `demo/` | Vidéo de démonstration |
 | `depot_taskflow/` | Le dépôt `taskflow` des TP, inchangé |
 
 ## Réglages
