@@ -6,7 +6,7 @@ Tout tourne en local avec Ollama. Aucun appel à une API cloud.
 
 Projet de fin de module « Agentification et motifs de conception agentiques », EPITA SCIA 2026, Emile Jouannet.
 
-**Vidéo de démonstration (5 min 15) : [`demo/demo_medic.mp4`](demo/demo_medic.mp4).** Rapport : [`rapport/rapport.pdf`](rapport/rapport.pdf). Slides : [`slides/slides.pdf`](slides/slides.pdf).
+**Vidéo de démonstration (5 min 04) : [`demo/demo_medic.mp4`](demo/demo_medic.mp4).** Rapport : [`rapport/rapport.pdf`](rapport/rapport.pdf). Slides : [`slides/slides.pdf`](slides/slides.pdf).
 
 ## L'idée en une image
 
